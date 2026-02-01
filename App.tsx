@@ -270,6 +270,7 @@ const App: React.FC = () => {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({ visible: false, x: 0, y: 0 });
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [playlistTargetIds, setPlaylistTargetIds] = useState<string[]>([]);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   
   // --- Filter State ---
   const [showFilters, setShowFilters] = useState(false);
@@ -606,7 +607,9 @@ const App: React.FC = () => {
   }, [settings.enableInterfaceSounds, settings.enableSystemSounds]);
 
   const handleContextMenu = useCallback((e: React.MouseEvent, imageId?: string) => { e.preventDefault(); setContextMenu({ visible: true, x: e.clientX, y: e.clientY, targetId: imageId }); }, []);
-  const closeContextMenu = () => setContextMenu(prev => ({ ...prev, visible: false }));
+  // Modified to also close the sort menu
+  const closeContextMenu = () => { setContextMenu(prev => ({ ...prev, visible: false })); setSortMenuOpen(false); };
+  
   const toggleSelection = useCallback((id: string) => { setSelectedImageIds(prev => { const newSet = new Set(prev); if (newSet.has(id)) newSet.delete(id); else newSet.add(id); return newSet; }); }, []);
   const selectAll = useCallback(() => { setSelectedImageIds(new Set(filteredImages.map(i => i.id))); closeContextMenu(); }, [filteredImages]);
   const deselectAll = useCallback(() => { setSelectedImageIds(new Set()); closeContextMenu(); }, []);
@@ -668,7 +671,7 @@ const App: React.FC = () => {
   useEffect(() => {
       const handleGlobalKeyDown = (e: KeyboardEvent) => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'a') { e.preventDefault(); setSelectedImageIds(new Set(filteredImages.map(i => i.id))); setContextMenu({ visible: false, x: 0, y: 0 }); }
-          if (e.key === 'Escape') { e.preventDefault(); setSelectedImageIds(new Set()); setContextMenu({ visible: false, x: 0, y: 0 }); if (activeFullscreenImage) setFullscreenImageId(null); setPlaylistModalOpen(false); setShowShortcutHelp(false); setActiveTab(Tab.GALLERY); }
+          if (e.key === 'Escape') { e.preventDefault(); setSelectedImageIds(new Set()); setContextMenu({ visible: false, x: 0, y: 0 }); if (activeFullscreenImage) setFullscreenImageId(null); setPlaylistModalOpen(false); setShowShortcutHelp(false); setActiveTab(Tab.GALLERY); setSortMenuOpen(false); }
           if (e.key === 'Delete' && selectedImageIds.size > 0) { if (confirm(`Delete ${selectedImageIds.size} images?`)) handleRemoveSelected(); }
       };
       window.addEventListener('keydown', handleGlobalKeyDown); return () => window.removeEventListener('keydown', handleGlobalKeyDown);
@@ -763,32 +766,32 @@ const App: React.FC = () => {
                 </div>
                 {/* Redesigned Dropdown Filters */}
                 {showFilters && (
-                    <div className="absolute top-full mt-4 left-0 w-full p-8 rounded-[1.5rem] shadow-2xl border border-gray-700 bg-[#141414] backdrop-blur-xl z-[60] animate-in slide-in-from-top-2 ring-1 ring-white/10">
-                         <div className="flex items-center justify-between mb-4">
-                             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Advanced Filters</h3>
+                    <div className="absolute top-full mt-4 left-0 w-full p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] animate-in slide-in-from-top-2 ring-1 ring-white/5 origin-top">
+                         <div className="flex items-center justify-between mb-6 border-b border-white/5 pb-2">
+                             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Advanced Filters</h3>
                              <button onClick={() => setFilters({startDate: '', endDate: '', mediaType: 'all', fileExtensions: [], hasMetadata: false, favoritesOnly: false, searchScope: 'local'})} className="text-[10px] text-primary hover:text-white transition">Clear All</button>
                          </div>
                          <div className="grid grid-cols-3 gap-8">
                             {/* Column 1: Time */}
                             <div className="space-y-4">
-                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-500">
                                     <Clock size={12}/> Timeframe
                                 </label>
                                 <div className="space-y-3">
-                                    <div className="relative">
-                                        <span className="absolute -top-2 left-2 px-1 bg-[#141414] text-[10px] text-gray-500">From</span>
-                                        <input type="date" value={filters.startDate} onChange={e => setFilters({...filters, startDate: e.target.value})} className="w-full p-3 rounded-xl border bg-black/30 border-gray-700 text-xs text-gray-200 outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all" />
+                                    <div className="relative group">
+                                        <span className="absolute -top-2 left-2 px-1 bg-[#121212] text-[10px] text-gray-500 group-focus-within:text-primary transition-colors">From</span>
+                                        <input type="date" value={filters.startDate} onChange={e => setFilters({...filters, startDate: e.target.value})} className="w-full p-3 rounded-xl border bg-black/40 border-white/10 text-xs text-white outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all placeholder-transparent" />
                                     </div>
-                                    <div className="relative">
-                                        <span className="absolute -top-2 left-2 px-1 bg-[#141414] text-[10px] text-gray-500">To</span>
-                                        <input type="date" value={filters.endDate} onChange={e => setFilters({...filters, endDate: e.target.value})} className="w-full p-3 rounded-xl border bg-black/30 border-gray-700 text-xs text-gray-200 outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all" />
+                                    <div className="relative group">
+                                        <span className="absolute -top-2 left-2 px-1 bg-[#121212] text-[10px] text-gray-500 group-focus-within:text-primary transition-colors">To</span>
+                                        <input type="date" value={filters.endDate} onChange={e => setFilters({...filters, endDate: e.target.value})} className="w-full p-3 rounded-xl border bg-black/40 border-white/10 text-xs text-white outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all" />
                                     </div>
                                 </div>
                             </div>
                             
                             {/* Column 2: Types */}
                             <div className="space-y-4">
-                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-500">
                                     <Grid size={12}/> Media Type
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
@@ -796,33 +799,33 @@ const App: React.FC = () => {
                                         <button 
                                             key={type}
                                             onClick={() => setFilters({...filters, mediaType: type as any})} 
-                                            className={`py-2.5 rounded-xl text-xs font-medium border transition-all capitalize ${filters.mediaType === type ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white hover:bg-white/5'}`}
+                                            className={`py-2.5 rounded-xl text-xs font-medium border transition-all capitalize flex items-center justify-center ${filters.mediaType === type ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:bg-white/10'}`}
                                         >
                                             {type}
                                         </button>
                                     ))}
                                 </div>
-                                <div className="flex gap-2 pt-2 border-t border-gray-800">
-                                    <button onClick={() => setFilters({...filters, favoritesOnly: !filters.favoritesOnly})} className={`flex-1 py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 border transition-all ${filters.favoritesOnly ? 'bg-red-500/20 border-red-500 text-red-400' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white'}`}><Heart size={14} fill={filters.favoritesOnly ? "currentColor" : "none"} /> Favs</button>
-                                    <button onClick={() => setFilters({...filters, hasMetadata: !filters.hasMetadata})} className={`flex-1 py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 border transition-all ${filters.hasMetadata ? 'bg-primary/20 border-primary text-primary' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white'}`}><FileText size={14} /> Meta</button>
+                                <div className="flex gap-2 pt-2 border-t border-white/5">
+                                    <button onClick={() => setFilters({...filters, favoritesOnly: !filters.favoritesOnly})} className={`flex-1 py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 border transition-all ${filters.favoritesOnly ? 'bg-red-500/20 border-red-500 text-red-400' : 'bg-white/5 border-white/5 text-gray-400 hover:text-white'}`}><Heart size={14} fill={filters.favoritesOnly ? "currentColor" : "none"} /> Favs</button>
+                                    <button onClick={() => setFilters({...filters, hasMetadata: !filters.hasMetadata})} className={`flex-1 py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 border transition-all ${filters.hasMetadata ? 'bg-primary/20 border-primary text-primary' : 'bg-white/5 border-white/5 text-gray-400 hover:text-white'}`}><FileText size={14} /> Meta</button>
                                 </div>
                             </div>
                             
                             {/* Column 3: Scope */}
                             <div className="space-y-4">
-                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-500">
                                     <Search size={12}/> Scope
                                 </label>
                                 <div className="flex gap-2 h-24">
-                                    <button onClick={() => setFilters({...filters, searchScope: 'local'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'local' ? 'bg-primary/10 border-primary text-primary' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white hover:bg-white/5'}`}>
-                                        <div className={`p-2 rounded-full ${filters.searchScope === 'local' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400'}`}><FolderOpen size={16} /></div>
+                                    <button onClick={() => setFilters({...filters, searchScope: 'local'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'local' ? 'bg-primary/10 border-primary text-primary' : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:bg-white/10'}`}>
+                                        <div className={`p-2 rounded-full ${filters.searchScope === 'local' ? 'bg-primary text-white' : 'bg-white/5 text-gray-500'}`}><FolderOpen size={16} /></div>
                                         <span>Local</span>
-                                        <span className="text-[9px] text-gray-500">Current View</span>
+                                        <span className="text-[9px] text-gray-600">Current View</span>
                                     </button>
-                                    <button onClick={() => setFilters({...filters, searchScope: 'global'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/10 border-purple-500 text-purple-400' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white hover:bg-white/5'}`}>
-                                        <div className={`p-2 rounded-full ${filters.searchScope === 'global' ? 'bg-purple-500 text-white' : 'bg-gray-800 text-gray-400'}`}><Globe size={16} /></div>
+                                    <button onClick={() => setFilters({...filters, searchScope: 'global'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/10 border-purple-500 text-purple-400' : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:bg-white/10'}`}>
+                                        <div className={`p-2 rounded-full ${filters.searchScope === 'global' ? 'bg-purple-500 text-white' : 'bg-white/5 text-gray-500'}`}><Globe size={16} /></div>
                                         <span>Global</span>
-                                        <span className="text-[9px] text-gray-500">Entire Library</span>
+                                        <span className="text-[9px] text-gray-600">Entire Library</span>
                                     </button>
                                 </div>
                             </div>
@@ -982,11 +985,37 @@ const App: React.FC = () => {
                                 <input type="range" min="1" max="8" step="1" value={settings.gridSize} onChange={(e) => setSettings({...settings, gridSize: Number(e.target.value)})} className="w-24 h-1.5 bg-gray-700 rounded-full appearance-none accent-primary cursor-pointer" />
                              </div>
                              <div className="h-6 w-px bg-white/10"></div>
-                             <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as any)} className="bg-[#1a1a1a] text-sm font-medium text-gray-300 outline-none cursor-pointer hover:text-white border border-white/10 rounded-lg py-1 px-2">
-                                 <option value="newest" className="bg-[#1a1a1a] text-gray-200">Newest</option>
-                                 <option value="oldest" className="bg-[#1a1a1a] text-gray-200">Oldest</option>
-                                 <option value="nameAsc" className="bg-[#1a1a1a] text-gray-200">Name A-Z</option>
-                             </select>
+                             
+                             {/* Custom Sort Dropdown */}
+                             <div className="relative" onClick={(e) => e.stopPropagation()}>
+                                 <button 
+                                    onClick={() => setSortMenuOpen(!sortMenuOpen)}
+                                    className="flex items-center gap-2 text-sm font-medium text-gray-300 hover:text-white transition-colors px-2 py-1"
+                                 >
+                                     {sortOrder === 'newest' ? 'Newest' : sortOrder === 'oldest' ? 'Oldest' : sortOrder === 'nameAsc' ? 'Name A-Z' : 'Name Z-A'}
+                                     <ChevronDown size={14} className={`transition-transform duration-300 ${sortMenuOpen ? 'rotate-180' : ''}`} />
+                                 </button>
+                                 {sortMenuOpen && (
+                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-40 p-1 bg-[#1a1a1a]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl flex flex-col z-[60] animate-in slide-in-from-bottom-2 fade-in">
+                                         {[
+                                             {id: 'newest', label: 'Newest'},
+                                             {id: 'oldest', label: 'Oldest'},
+                                             {id: 'nameAsc', label: 'Name A-Z'},
+                                             {id: 'nameDesc', label: 'Name Z-A'}
+                                         ].map(opt => (
+                                             <button 
+                                                 key={opt.id}
+                                                 onClick={() => { setSortOrder(opt.id as any); setSortMenuOpen(false); }}
+                                                 className={`text-left px-3 py-2.5 rounded-lg text-xs font-medium transition-all flex items-center justify-between ${sortOrder === opt.id ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
+                                             >
+                                                 {opt.label}
+                                                 {sortOrder === opt.id && <Check size={12} className="text-primary"/>}
+                                             </button>
+                                         ))}
+                                     </div>
+                                 )}
+                             </div>
+
                          </div>
                     </div>
 
