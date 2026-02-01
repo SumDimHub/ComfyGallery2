@@ -37,8 +37,6 @@ const getGradientValue = (name: string): string | null => {
 }
 
 // --- Optimized Image Card Component (Adaptive) ---
-// Fixed scrolling bug: Removed unloading logic. memorySaver now only acts as "Lazy Load".
-// Fixed flickering: Removed container scale transforms that break CSS columns flow.
 const ImageCard = React.memo(({ 
     img, 
     isSelected, 
@@ -124,7 +122,7 @@ const ImageCard = React.memo(({
                         ) : img.type === 'json' ? (
                             <div className="w-full aspect-[4/5] flex flex-col items-center justify-center bg-white/5 group-hover:bg-white/10 transition-colors gap-3 p-4">
                                 <FileJson size={48} className="text-yellow-500 opacity-80" />
-                                <span className="text-[10px] font-mono text-gray-400 border border-white/10 px-2 py-1 rounded-md">JSON</span>
+                                <span className="text-[10px] font-mono text-[var(--text-dim)] border border-white/10 px-2 py-1 rounded-md">JSON</span>
                             </div>
                         ) : (
                             // Removed scale-105 from hover to prevent layout reflows in CSS columns
@@ -716,10 +714,10 @@ const App: React.FC = () => {
         } as React.CSSProperties}
     >
         {/* Floating Header */}
-        <header className={`h-16 shrink-0 flex items-center px-4 justify-between z-30 gap-6 glass-panel ${getPanelClass()}`} data-tauri-drag-region>
+        <header className={`h-16 shrink-0 flex items-center px-4 justify-between z-30 relative glass-panel ${getPanelClass()}`} data-tauri-drag-region>
             {/* Left Section */}
-            <div className="flex items-center gap-4 pointer-events-auto">
-                <button onClick={() => setLeftSidebarOpen(!leftSidebarOpen)} className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-dim)] hover:text-white transition shadow-sm border border-transparent hover:border-white/5 hover-glow">
+            <div className="flex items-center gap-4 pointer-events-auto relative z-10">
+                <button onClick={() => setLeftSidebarOpen(!leftSidebarOpen)} className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-dim)] hover:text-[var(--text-main)] transition shadow-sm border border-transparent hover:border-white/5 hover-glow">
                     {leftSidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
                 </button>
                 <div className="flex items-center gap-3 select-none">
@@ -732,8 +730,8 @@ const App: React.FC = () => {
                 </div>
             </div>
 
-            {/* Center Section: Search & Filters */}
-            <div className="flex-1 max-w-lg relative group mx-auto pointer-events-auto" ref={filterRef}>
+            {/* Center Section: Search & Filters - Absolute Centered */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md pointer-events-auto z-0" ref={filterRef}>
                 <div className="relative flex items-center bg-black/20 border border-white/5 rounded-2xl focus-within:border-primary focus-within:bg-black/40 transition-all">
                     <Search className="absolute left-4 text-[var(--text-dim)] group-focus-within:text-primary transition-colors pointer-events-none" size={16} />
                     <input 
@@ -748,7 +746,7 @@ const App: React.FC = () => {
                     <div className="absolute right-1 flex items-center gap-1">
                         <button 
                             onClick={() => setFilters({...filters, searchScope: filters.searchScope === 'local' ? 'global' : 'local'})} 
-                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5 text-gray-500 hover:text-white'}`}
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5 text-[var(--text-dim)] hover:text-[var(--text-main)]'}`}
                             title={filters.searchScope === 'local' ? "Switch to Global Search" : "Switch to Local Search"}
                         >
                             {filters.searchScope === 'local' ? <FolderOpen size={12} /> : <Globe size={12} />}
@@ -757,7 +755,7 @@ const App: React.FC = () => {
                         <div className="w-px h-4 bg-white/10 mx-1"></div>
                         <button 
                             onClick={() => setShowFilters(!showFilters)} 
-                            className={`p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`}
+                            className={`p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}
                         >
                             <Filter size={16} />
                         </button>
@@ -834,24 +832,24 @@ const App: React.FC = () => {
             </div>
 
             {/* Right Section: Tools */}
-            <div className="flex items-center gap-2 pointer-events-auto">
-                 <button onClick={() => setSettings({...settings, nsfwBlur: !settings.nsfwBlur})} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${settings.nsfwBlur ? 'bg-red-500/20 text-red-500 border-red-500/30' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/10'}`} title="Toggle NSFW Blur">
+            <div className="flex items-center gap-2 pointer-events-auto relative z-10">
+                 <button onClick={() => setSettings({...settings, nsfwBlur: !settings.nsfwBlur})} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${settings.nsfwBlur ? 'bg-red-500/20 text-red-500 border-red-500/30' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10'}`} title="Toggle NSFW Blur">
                     <EyeIcon size={20} />
                 </button>
-                <button onClick={handleRefreshLibrary} className="p-2.5 rounded-xl text-[var(--text-dim)] hover:text-white hover:bg-white/10 border border-transparent transition hover-glow" title="Refresh Library">
+                <button onClick={handleRefreshLibrary} className="p-2.5 rounded-xl text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10 border border-transparent transition hover-glow" title="Refresh Library">
                     <RefreshCw size={20} />
                 </button>
-                <button onClick={handleReIndex} className="p-2.5 rounded-xl text-[var(--text-dim)] hover:text-white hover:bg-white/10 border border-transparent transition hover-glow" title="Re-index Metadata">
+                <button onClick={handleReIndex} className="p-2.5 rounded-xl text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10 border border-transparent transition hover-glow" title="Re-index Metadata">
                     <Database size={20} />
                 </button>
-                <button onClick={() => { setShowShortcutHelp(!showShortcutHelp); handleSound('click'); }} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${showShortcutHelp ? 'bg-white text-black' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/10'}`} title="Keyboard Shortcuts">
+                <button onClick={() => { setShowShortcutHelp(!showShortcutHelp); handleSound('click'); }} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${showShortcutHelp ? 'bg-white text-black' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10'}`} title="Keyboard Shortcuts">
                     <Keyboard size={20} />
                 </button>
-                <button onClick={() => { setActiveTab(activeTab === Tab.SETTINGS ? Tab.GALLERY : Tab.SETTINGS); setShowShortcutHelp(false); handleSound('click'); }} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${activeTab === Tab.SETTINGS && !showShortcutHelp ? 'bg-white text-black shadow-lg scale-105' : 'text-[var(--text-dim)] hover:bg-white/10 hover:text-white hover:border-white/10'}`} title="Settings">
+                <button onClick={() => { setActiveTab(activeTab === Tab.SETTINGS ? Tab.GALLERY : Tab.SETTINGS); setShowShortcutHelp(false); handleSound('click'); }} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${activeTab === Tab.SETTINGS && !showShortcutHelp ? 'bg-white text-black shadow-lg scale-105' : 'text-[var(--text-dim)] hover:bg-white/10 hover:text-[var(--text-main)] hover:border-white/10'}`} title="Settings">
                     <Settings size={20} />
                 </button>
                 
-                <button onClick={() => setRightSidebarOpen(!rightSidebarOpen)} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${rightSidebarOpen ? 'bg-white/10 text-white border-white/10' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/10'}`}>
+                <button onClick={() => setRightSidebarOpen(!rightSidebarOpen)} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow ${rightSidebarOpen ? 'bg-white/10 text-white border-white/10' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10'}`}>
                     {rightSidebarOpen ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}
                 </button>
                 
@@ -876,12 +874,12 @@ const App: React.FC = () => {
                     {leftSidebarOpen && settings.layout !== 'minimal' && (
                         <div style={{ width: leftSidebarWidth }} className={`flex flex-col shrink-0 glass-panel ${getPanelClass()} relative z-20`}>
                             <div className="p-5 border-b border-[var(--border-color)] font-bold text-xs uppercase opacity-50 tracking-widest flex items-center justify-between">
-                                <span className="flex items-center gap-2"><Folder size={14} /> Library</span>
+                                <span className="flex items-center gap-2 text-[var(--text-main)]"><Folder size={14} /> Library</span>
                             </div>
                             <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
                                 <div className="space-y-1">
                                     <div className="px-4 py-2 text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">Collections</div>
-                                    <button onClick={() => { setActiveView('favorites'); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'favorites' ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`}>
+                                    <button onClick={() => { setActiveView('favorites'); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'favorites' ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}>
                                         <Heart size={16} fill={activeView === 'favorites' ? "currentColor" : "none"} /> Favorites <span className="ml-auto text-[10px] opacity-60 bg-black/20 px-2 py-0.5 rounded-full">{favoriteIds.size}</span>
                                     </button>
                                 </div>
@@ -890,10 +888,10 @@ const App: React.FC = () => {
                                     <div className="px-4 py-2 text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">Playlists</div>
                                     <div className="flex items-center justify-between px-4 mb-2">
                                         <span className="text-xs text-[var(--text-dim)]">Your Mixes</span>
-                                        <button onClick={handleCreatePlaylist} className="p-1 hover:bg-white/10 rounded-full text-[var(--text-dim)] hover:text-white"><Plus size={14}/></button>
+                                        <button onClick={handleCreatePlaylist} className="p-1 hover:bg-white/10 rounded-full text-[var(--text-dim)] hover:text-[var(--text-main)]"><Plus size={14}/></button>
                                     </div>
                                     {playlists.map(p => (
-                                        <button key={p.id} onClick={() => { setActiveView('playlist'); setActivePlaylistId(p.id); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'playlist' && activePlaylistId === p.id ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`}>
+                                        <button key={p.id} onClick={() => { setActiveView('playlist'); setActivePlaylistId(p.id); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'playlist' && activePlaylistId === p.id ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}>
                                             <List size={16} /> {p.name} <span className="ml-auto text-[10px] opacity-60 bg-black/20 px-2 py-0.5 rounded-full">{p.items.length}</span>
                                         </button>
                                     ))}
@@ -904,7 +902,7 @@ const App: React.FC = () => {
                                     {(() => {
                                          const renderFolder = (node: FolderNode, level = 0) => (
                                             <div key={node.path} className="select-none mb-1">
-                                                <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer text-sm font-medium transition-all ${activeView === 'folder' && activeFolderPath === node.path ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`} style={{ paddingLeft: `${level * 16 + 16}px` }} onClick={() => { setActiveView('folder'); setActiveFolderPath(node.path); handleSound('click'); }}>
+                                                <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer text-sm font-medium transition-all ${activeView === 'folder' && activeFolderPath === node.path ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`} style={{ paddingLeft: `${level * 16 + 16}px` }} onClick={() => { setActiveView('folder'); setActiveFolderPath(node.path); handleSound('click'); }}>
                                                     <FolderOpen size={16} className={(activeView === 'folder' && activeFolderPath === node.path) ? 'text-white' : 'text-yellow-500'} />
                                                     <span className="truncate">{node.name}</span>
                                                 </div>
@@ -917,7 +915,7 @@ const App: React.FC = () => {
                             </div>
                              <div className="p-4 border-t border-[var(--border-color)] grid grid-cols-2 gap-2">
                                  <button onClick={() => fileInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-main)]"><Upload size={16} /> Files</button>
-                                 <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-white"><FolderInput size={16} /> Folder</button>
+                                 <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-[var(--text-main)]"><FolderInput size={16} /> Folder</button>
                             </div>
                             <div className="resizer absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50" onMouseDown={startResizingLeft} />
                         </div>
@@ -961,8 +959,8 @@ const App: React.FC = () => {
                              </div>
                          </div>
                          
-                         {/* Floating Action Dock */}
-                         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-[#1a1a1a]/95 backdrop-blur-xl border border-white/10 px-4 py-2 rounded-full flex items-center gap-4 shadow-2xl z-30 transition-transform hover:scale-105">
+                         {/* Floating Action Dock - Fixed Centered */}
+                         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1a1a1a]/95 backdrop-blur-xl border border-white/10 px-4 py-2 rounded-full flex items-center gap-4 shadow-2xl z-50 transition-transform hover:scale-105">
                              <div className="flex items-center gap-2">
                                 <button onClick={selectAll} className="p-2 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition" title="Select All"><CheckSquare size={18} /></button>
                                 <button onClick={deselectAll} className="p-2 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition" title="Deselect"><Square size={18} /></button>
@@ -1005,7 +1003,7 @@ const App: React.FC = () => {
                                      {activeMetadataImage.type === 'video' ? (
                                          <video src={activeMetadataImage.url} controls className="w-full h-auto max-h-[400px] object-contain rounded-xl" />
                                      ) : activeMetadataImage.type === 'json' ? (
-                                         <div className="flex flex-col items-center gap-2 text-gray-500 py-12"><FileJson size={48} /><span className="text-xs">Workflow</span></div>
+                                         <div className="flex flex-col items-center gap-2 text-[var(--text-dim)] py-12"><FileJson size={48} /><span className="text-xs">Workflow</span></div>
                                      ) : (
                                          <img src={activeMetadataImage.url} className="w-full h-auto max-h-[400px] object-contain rounded-xl" />
                                      )}
@@ -1041,8 +1039,8 @@ const App: React.FC = () => {
                                     </div>
                                  ) : (
                                      (activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow) ? 
-                                     <div className="space-y-2"><span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
-                                     : <div className="text-xs text-center text-gray-500">No Metadata</div>
+                                     <div className="space-y-2"><span className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
+                                     : <div className="text-xs text-center text-[var(--text-dim)]">No Metadata</div>
                                  )}
                              </div>
                         </div>
