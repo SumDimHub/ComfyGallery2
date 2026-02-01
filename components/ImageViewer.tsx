@@ -18,16 +18,17 @@ interface ImageViewerProps {
   onAddToPlaylist: (imageId: string) => void;
   onToggleFavorite: () => void;
   enableSounds: boolean;
+  initialCompareWith?: string | null;
 }
 
 const ImageViewer: React.FC<ImageViewerProps> = ({ 
-  image, allImages, onClose, onUpdateImage, onSelect, onAddToPlaylist, onToggleFavorite, enableSounds
+  image, allImages, onClose, onUpdateImage, onSelect, onAddToPlaylist, onToggleFavorite, enableSounds, initialCompareWith
 }) => {
   const [activeTab, setActiveTab] = useState<'info' | 'workflow'>('info');
   
-  const [isComparisonMode, setIsComparisonMode] = useState(false);
+  const [isComparisonMode, setIsComparisonMode] = useState(!!initialCompareWith);
   const [comparisonType, setComparisonType] = useState<'side-by-side' | 'slider'>('slider');
-  const [compareImageId, setCompareImageId] = useState<string | null>(null);
+  const [compareImageId, setCompareImageId] = useState<string | null>(initialCompareWith || null);
   const [sliderPosition, setSliderPosition] = useState(50);
   
   const videoRef = useRef<HTMLVideoElement>(null);

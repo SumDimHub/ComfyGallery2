@@ -268,6 +268,7 @@ const App: React.FC = () => {
   // --- UI State ---
   const [selectedMetadataImageId, setSelectedMetadataImageId] = useState<string | null>(null);
   const [fullscreenImageId, setFullscreenImageId] = useState<string | null>(null);
+  const [comparisonTargetId, setComparisonTargetId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({ visible: false, x: 0, y: 0 });
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [playlistTargetIds, setPlaylistTargetIds] = useState<string[]>([]);
@@ -349,51 +350,63 @@ const App: React.FC = () => {
 
   // --- Filtering & Sorting ---
   const filteredImages = useMemo(() => {
-    let result = [...images].map(img => ({...img, isFavorite: favoriteIds.has(img.id)}));
+    let result = [...images];
     
-    // Filtering Logic
-    if (activeView === 'playlist' && activePlaylistId) {
-        const playlist = playlists.find(p => p.id === activePlaylistId);
-        if (playlist) {
-            const ids = new Set(playlist.items);
-            result = result.filter(img => ids.has(img.id));
-        } else {
-            result = [];
+    // 1. Initial Source Filtering (View & Scope)
+    // "Global" scope means ignore current folder navigation, effectively searching the entire library.
+    // "Local" scope respects current view (folder/playlist/favorites).
+    if (filters.searchScope === 'local') {
+        if (activeView === 'playlist' && activePlaylistId) {
+            const playlist = playlists.find(p => p.id === activePlaylistId);
+            if (playlist) {
+                const ids = new Set(playlist.items);
+                result = result.filter(img => ids.has(img.id));
+            } else {
+                result = [];
+            }
+        } else if (activeView === 'favorites') {
+            result = result.filter(img => favoriteIds.has(img.id));
+        } else if (activeView === 'folder' && activeFolderPath) {
+             result = result.filter(img => {
+                const imgDir = (img.file.webkitRelativePath || 'Imports').split('/').slice(0, -1).join('/');
+                return imgDir.startsWith(activeFolderPath);
+            });
         }
-    } else if (activeView === 'favorites') {
-        result = result.filter(img => favoriteIds.has(img.id));
-    } else if (activeView === 'folder' && filters.searchScope === 'local' && activeFolderPath) {
-        result = result.filter(img => {
-            const imgDir = (img.file.webkitRelativePath || 'Imports').split('/').slice(0, -1).join('/');
-            return imgDir.startsWith(activeFolderPath);
-        });
     }
+    // If scope is global, we start with ALL images (already in result)
 
+    // 2. Metadata/Favorites Mapping
+    result = result.map(img => ({...img, isFavorite: favoriteIds.has(img.id)}));
+
+    // 3. Advanced Filtering
     if (filters.mediaType !== 'all') {
         result = result.filter(img => img.type === filters.mediaType);
     }
     
-    // Date Filters
+    // Correct Date Filtering (Local Time boundaries)
     if (filters.startDate) {
-        const start = new Date(filters.startDate).getTime();
+        // Create date from string 'YYYY-MM-DD' and treat as local midnight
+        // Appending 'T00:00' typically forces local parsing in modern browsers, or use new Date(y,m,d)
+        const [y, m, d] = filters.startDate.split('-').map(Number);
+        const start = new Date(y, m - 1, d, 0, 0, 0).getTime();
         result = result.filter(img => img.createdAt >= start);
     }
     if (filters.endDate) {
-        const end = new Date(filters.endDate).getTime();
-        // Set end date to end of day
-        const endDate = new Date(filters.endDate);
-        endDate.setHours(23, 59, 59, 999);
-        result = result.filter(img => img.createdAt <= endDate.getTime());
+        const [y, m, d] = filters.endDate.split('-').map(Number);
+        const end = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+        result = result.filter(img => img.createdAt <= end);
     }
 
     if (filters.hasMetadata) result = result.filter(img => img.metadata && (img.metadata.workflow || img.metadata.prompt));
     if (filters.favoritesOnly && activeView !== 'favorites') result = result.filter(img => favoriteIds.has(img.id));
     
+    // 4. Search Query
     if (searchQuery) {
         const q = searchQuery.toLowerCase().trim();
         result = result.filter(img => img.name.toLowerCase().includes(q) || JSON.stringify(img.metadata).toLowerCase().includes(q));
     }
 
+    // 5. Sorting
     if (settings.shuffle) result = result.sort(() => Math.random() - 0.5);
     else {
         result = result.sort((a, b) => {
@@ -514,7 +527,7 @@ const App: React.FC = () => {
   };
 
   const handleCompareTwo = (id1: string, id2: string) => {
-      setSelectedMetadataImageId(id1);
+      setComparisonTargetId(id2);
       setFullscreenImageId(id1);
       closeContextMenu();
   };
@@ -657,7 +670,7 @@ const App: React.FC = () => {
   useEffect(() => {
       const handleGlobalKeyDown = (e: KeyboardEvent) => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'a') { e.preventDefault(); setSelectedImageIds(new Set(filteredImages.map(i => i.id))); setContextMenu({ visible: false, x: 0, y: 0 }); }
-          if (e.key === 'Escape') { e.preventDefault(); setSelectedImageIds(new Set()); setContextMenu({ visible: false, x: 0, y: 0 }); if (activeFullscreenImage) setFullscreenImageId(null); setPlaylistModalOpen(false); setShowShortcutHelp(false); }
+          if (e.key === 'Escape') { e.preventDefault(); setSelectedImageIds(new Set()); setContextMenu({ visible: false, x: 0, y: 0 }); if (activeFullscreenImage) setFullscreenImageId(null); setPlaylistModalOpen(false); setShowShortcutHelp(false); setActiveTab(Tab.GALLERY); }
           if (e.key === 'Delete' && selectedImageIds.size > 0) { if (confirm(`Delete ${selectedImageIds.size} images?`)) handleRemoveSelected(); }
       };
       window.addEventListener('keydown', handleGlobalKeyDown); return () => window.removeEventListener('keydown', handleGlobalKeyDown);
@@ -721,25 +734,42 @@ const App: React.FC = () => {
 
             {/* Center Section: Search & Filters */}
             <div className="flex-1 max-w-lg relative group mx-auto pointer-events-auto" ref={filterRef}>
-                <div className="relative flex items-center">
+                <div className="relative flex items-center bg-black/20 border border-white/5 rounded-2xl focus-within:border-primary focus-within:bg-black/40 transition-all">
                     <Search className="absolute left-4 text-[var(--text-dim)] group-focus-within:text-primary transition-colors pointer-events-none" size={16} />
                     <input 
                         type="text" 
                         value={searchQuery} 
                         onChange={(e) => setSearchQuery(e.target.value)} 
-                        placeholder="Search library..." 
-                        className="w-full bg-black/20 border border-white/5 rounded-2xl py-2.5 pl-11 pr-12 text-sm focus:outline-none focus:border-primary focus:bg-black/40 transition-all text-[var(--text-main)] placeholder-[var(--text-dim)]" 
+                        placeholder={filters.searchScope === 'local' ? "Search current view..." : "Search entire library..."}
+                        className="w-full bg-transparent border-none py-2.5 pl-11 pr-24 text-sm focus:outline-none text-[var(--text-main)] placeholder-[var(--text-dim)]" 
                     />
-                    <button 
-                        onClick={() => setShowFilters(!showFilters)} 
-                        className={`absolute right-2 p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`}
-                    >
-                        <Filter size={16} />
-                    </button>
+                    
+                    {/* Scope Toggle & Filter Trigger */}
+                    <div className="absolute right-1 flex items-center gap-1">
+                        <button 
+                            onClick={() => setFilters({...filters, searchScope: filters.searchScope === 'local' ? 'global' : 'local'})} 
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5 text-gray-500 hover:text-white'}`}
+                            title={filters.searchScope === 'local' ? "Switch to Global Search" : "Switch to Local Search"}
+                        >
+                            {filters.searchScope === 'local' ? <FolderOpen size={12} /> : <Globe size={12} />}
+                            {filters.searchScope === 'local' ? 'Local' : 'Global'}
+                        </button>
+                        <div className="w-px h-4 bg-white/10 mx-1"></div>
+                        <button 
+                            onClick={() => setShowFilters(!showFilters)} 
+                            className={`p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-white hover:bg-white/5'}`}
+                        >
+                            <Filter size={16} />
+                        </button>
+                    </div>
                 </div>
                 {/* Redesigned Dropdown Filters */}
                 {showFilters && (
                     <div className="absolute top-full mt-4 left-0 w-full p-8 rounded-[1.5rem] shadow-2xl border border-gray-700 bg-[#141414] backdrop-blur-xl z-[60] animate-in slide-in-from-top-2 ring-1 ring-white/10">
+                         <div className="flex items-center justify-between mb-4">
+                             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Advanced Filters</h3>
+                             <button onClick={() => setFilters({startDate: '', endDate: '', mediaType: 'all', fileExtensions: [], hasMetadata: false, favoritesOnly: false, searchScope: 'local'})} className="text-[10px] text-primary hover:text-white transition">Clear All</button>
+                         </div>
                          <div className="grid grid-cols-3 gap-8">
                             {/* Column 1: Time */}
                             <div className="space-y-4">
@@ -789,10 +819,12 @@ const App: React.FC = () => {
                                     <button onClick={() => setFilters({...filters, searchScope: 'local'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'local' ? 'bg-primary/10 border-primary text-primary' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white hover:bg-white/5'}`}>
                                         <div className={`p-2 rounded-full ${filters.searchScope === 'local' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400'}`}><FolderOpen size={16} /></div>
                                         <span>Local</span>
+                                        <span className="text-[9px] text-gray-500">Current View</span>
                                     </button>
                                     <button onClick={() => setFilters({...filters, searchScope: 'global'})} className={`flex-1 rounded-xl text-xs flex flex-col items-center justify-center gap-2 border transition-all ${filters.searchScope === 'global' ? 'bg-purple-500/10 border-purple-500 text-purple-400' : 'bg-black/20 border-gray-700 text-gray-200 hover:text-white hover:bg-white/5'}`}>
                                         <div className={`p-2 rounded-full ${filters.searchScope === 'global' ? 'bg-purple-500 text-white' : 'bg-gray-800 text-gray-400'}`}><Globe size={16} /></div>
                                         <span>Global</span>
+                                        <span className="text-[9px] text-gray-500">Entire Library</span>
                                     </button>
                                 </div>
                             </div>
@@ -1020,7 +1052,7 @@ const App: React.FC = () => {
         </div>
         
         {/* Full Screen Viewer, Context Menu, etc. same as before */}
-        {activeFullscreenImage && <ImageViewer image={activeFullscreenImage} allImages={filteredImages} onClose={() => setFullscreenImageId(null)} onUpdateImage={(id, updates) => setImages(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i))} onSelect={setFullscreenImageId} onAddToPlaylist={(id) => openPlaylistModal([id])} enableSounds={settings.enableInterfaceSounds} onToggleFavorite={() => toggleFavorite(activeFullscreenImage.id)} />}
+        {activeFullscreenImage && <ImageViewer image={activeFullscreenImage} allImages={filteredImages} onClose={() => { setFullscreenImageId(null); setComparisonTargetId(null); }} initialCompareWith={comparisonTargetId} onUpdateImage={(id, updates) => setImages(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i))} onSelect={setFullscreenImageId} onAddToPlaylist={(id) => openPlaylistModal([id])} enableSounds={settings.enableInterfaceSounds} onToggleFavorite={() => toggleFavorite(activeFullscreenImage.id)} />}
         
         {/* Shortcuts Modal Overlay */}
         {showShortcutHelp && (

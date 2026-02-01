@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -65,6 +66,7 @@
         --ui-opacity: 0.9;
         --ui-tint: 0.1;
         --radius: 1.5rem;
+        --overlay-color: 255, 255, 255; /* Default Tint Color (White for Dark Mode) */
       }
 
       body {
@@ -80,7 +82,7 @@
       }
 
       /* --- Themes --- */
-      body.theme-dark { --bg-main: #050505; --bg-panel: 20, 20, 20; }
+      body.theme-dark { --bg-main: #050505; --bg-panel: 20, 20, 20; --overlay-color: 255, 255, 255; }
       
       /* Improved Light Theme */
       body.theme-light { 
@@ -92,6 +94,7 @@
           --border-color: #e5e7eb;
           --ui-opacity: 0.95;
           --ui-tint: 0;
+          --overlay-color: 0, 0, 0; /* Black tint for Light Mode */
           background-image: none;
       }
       body.theme-light .glass-panel {
@@ -99,7 +102,7 @@
           border-color: #e5e7eb;
       }
 
-      body.theme-ios18 { --bg-main: #000000; --bg-panel: 28, 28, 30; --radius: 1.75rem; }
+      body.theme-ios18 { --bg-main: #000000; --bg-panel: 28, 28, 30; --radius: 1.75rem; --overlay-color: 255, 255, 255; }
 
       /* Gradient Override for Primary Backgrounds */
       .bg-primary {
@@ -108,12 +111,18 @@
 
       /* Floating Glass Panels */
       .glass-panel {
-        background: rgba(var(--bg-panel), var(--ui-opacity));
+        /* Mix the panel color with the overlay (tint) color based on tint strength */
+        background-color: color-mix(
+            in srgb, 
+            rgba(var(--bg-panel), var(--ui-opacity)), 
+            rgba(var(--overlay-color), 0.3) calc(var(--ui-tint) * 100%)
+        );
         backdrop-filter: blur(var(--glass-blur));
         -webkit-backdrop-filter: blur(var(--glass-blur));
         border: 1px solid var(--border-color);
         position: relative;
         overflow: hidden;
+        transition: background-color 0.3s ease;
       }
 
       /* Scrollbar */
