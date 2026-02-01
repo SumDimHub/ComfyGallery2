@@ -37,6 +37,8 @@ const getGradientValue = (name: string): string | null => {
 }
 
 // --- Optimized Image Card Component (Adaptive) ---
+// Fixed scrolling bug: Removed unloading logic. memorySaver now only acts as "Lazy Load".
+// Fixed flickering: Removed container scale transforms that break CSS columns flow.
 const ImageCard = React.memo(({ 
     img, 
     isSelected, 
@@ -52,7 +54,7 @@ const ImageCard = React.memo(({
 }: { 
     img: GalleryImage, 
     isSelected: boolean, 
-    isActive: boolean,
+    isActive: boolean, 
     onContextMenu: (e: React.MouseEvent) => void,
     onClick: (e: React.MouseEvent) => void,
     onDoubleClick: (e: React.MouseEvent) => void,
@@ -66,8 +68,11 @@ const ImageCard = React.memo(({
     const containerRef = useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = useState(false);
 
-    // Memory Saver Logic
+    // Optimized Lazy Loading Logic (No Unload)
     useEffect(() => {
+        // If already visible/loaded, don't re-run observer (prevents flickering)
+        if (isVisible && localUrl) return;
+
         if (!memorySaver) {
             setLocalUrl(img.url);
             setIsVisible(true);
@@ -78,14 +83,13 @@ const ImageCard = React.memo(({
             if (entries[0].isIntersecting) {
                 setIsVisible(true);
                 setLocalUrl(img.url || URL.createObjectURL(img.file));
-            } else {
-                setIsVisible(false);
+                observer.disconnect(); // Stop observing once loaded to prevent toggle flickering
             }
-        }, { rootMargin: '200px' });
+        }, { rootMargin: '300px' }); // Increased margin for smoother scroll
 
         if (containerRef.current) observer.observe(containerRef.current);
         return () => observer.disconnect();
-    }, [memorySaver, img.url, img.file]);
+    }, [memorySaver, img.url, img.file, isVisible, localUrl]);
 
     return (
         <div 
@@ -96,14 +100,17 @@ const ImageCard = React.memo(({
             className={`
                 relative border transition-all duration-300 group cursor-pointer inline-block w-full mb-4 break-inside-avoid
                 ${layout === 'compact' ? 'rounded-md' : 'rounded-[1rem]'}
-                ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)] scale-[0.98]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
+                ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
-                bg-[var(--bg-card)] hover-glow
+                bg-[var(--bg-card)]
                 ${hardwareAcceleration ? 'transform-gpu translate-z-0' : ''}
             `}
             style={{ 
-                willChange: hardwareAcceleration ? 'transform' : 'auto',
-                contain: 'content' 
+                willChange: hardwareAcceleration ? 'transform, opacity' : 'auto',
+                contain: 'content',
+                // Explicitly disable backface visibility to fix Chrome column flickering
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden'
             }}
         >
             {isVisible && localUrl ? (
@@ -120,7 +127,8 @@ const ImageCard = React.memo(({
                                 <span className="text-[10px] font-mono text-gray-400 border border-white/10 px-2 py-1 rounded-md">JSON</span>
                             </div>
                         ) : (
-                            <img src={localUrl} className={`w-full h-auto object-contain transition-transform duration-700 ${!performanceMode ? 'group-hover:scale-105' : ''}`} loading="lazy" />
+                            // Removed scale-105 from hover to prevent layout reflows in CSS columns
+                            <img src={localUrl} className={`w-full h-auto object-contain transition-opacity duration-500 ${!performanceMode ? 'hover:brightness-110' : ''}`} loading="lazy" />
                         )}
                     </div>
                     
@@ -132,6 +140,7 @@ const ImageCard = React.memo(({
                     </div>
                 </>
             ) : (
+                // Adjusted placeholder to reduce layout shift impact (though perfect fix requires knowing aspect ratio upfront)
                 <div className="w-full h-40 bg-white/5 animate-pulse rounded-[1rem]" />
             )}
         </div>
@@ -982,6 +991,7 @@ const App: React.FC = () => {
                                             <div className="bg-white/5 p-3 rounded-2xl border border-white/5"><span className="text-[10px] text-gray-500 uppercase block mb-1">Seed</span><span className="text-xs font-mono text-[var(--text-main)] break-all">{parsedInspectorMetadata.seed ?? 'N/A'}</span></div>
                                             <div className="bg-white/5 p-3 rounded-2xl border border-white/5"><span className="text-[10px] text-gray-500 uppercase block mb-1">CFG / Steps</span><span className="text-xs font-mono text-[var(--text-main)]">{parsedInspectorMetadata.cfg ?? '?'} / {parsedInspectorMetadata.steps ?? '?'}</span></div>
                                             <div className="bg-white/5 p-3 rounded-2xl border border-white/5 col-span-2"><span className="text-[10px] text-gray-500 uppercase block mb-1">Model</span><span className="text-xs font-mono text-yellow-300 break-all">{parsedInspectorMetadata.model}</span></div>
+                                            {parsedInspectorMetadata.clip && <div className="bg-white/5 p-3 rounded-2xl border border-white/5 col-span-2"><span className="text-[10px] text-gray-500 uppercase block mb-1">CLIP / Text Encoder</span><span className="text-xs font-mono text-blue-300 break-all">{parsedInspectorMetadata.clip}</span></div>}
                                             {parsedInspectorMetadata.resolution && <div className="bg-white/5 p-3 rounded-2xl border border-white/5 col-span-2"><span className="text-[10px] text-gray-500 uppercase block mb-1">Resolution</span><span className="text-xs font-mono text-blue-300">{parsedInspectorMetadata.resolution}</span></div>}
                                         </div>
                                         {parsedInspectorMetadata.positive && (

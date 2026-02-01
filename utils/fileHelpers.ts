@@ -80,6 +80,27 @@ const findModelFilename = (nodes: any[]): string | null => {
     return null;
 };
 
+// Search for CLIP/Text Encoder filename
+const findClipFilename = (nodes: any[]): string | null => {
+    for (const node of nodes) {
+        // Workflow mode
+        if (node.widgets_values) {
+             const t = (node.type || node.class_type || "").toLowerCase();
+             // Look for CLIPLoader, DualCLIPLoader, or generic loaders that might be CLIP
+             if (t.includes("clip") && t.includes("loader")) {
+                 // Try to find a string ending in common model extensions or containing 'clip'
+                 const val = node.widgets_values.find((v: any) => typeof v === 'string' && (v.toLowerCase().includes("clip") || v.endsWith('.safetensors') || v.endsWith('.bin') || v.endsWith('.pt')));
+                 if (val) return val;
+             }
+        }
+        // API mode
+        if (node.inputs) {
+             if (node.inputs.clip_name) return node.inputs.clip_name;
+        }
+    }
+    return null;
+}
+
 // Search for Resolution
 const findResolution = (nodes: any[]): string | null => {
     // 1. Look for EmptyLatentImage
@@ -116,6 +137,7 @@ export const parseComfyMetadata = (input: any) => {
     
     const details: any = {
         model: 'Unknown',
+        clip: null,
         seed: null,
         cfg: null,
         steps: null,
@@ -141,6 +163,9 @@ export const parseComfyMetadata = (input: any) => {
         // Common extraction
         const foundModel = findModelFilename(nodes);
         if (foundModel) details.model = foundModel;
+
+        const foundClip = findClipFilename(nodes);
+        if (foundClip) details.clip = foundClip;
 
         const foundRes = findResolution(nodes);
         if (foundRes) details.resolution = foundRes;
