@@ -1,0 +1,391 @@
+import { ComfyMetadata, FolderNode, GalleryImage } from '../types';
+import JSZip from 'jszip';
+
+export const isVideo = (file: File) => file.type.startsWith('video/');
+
+export const readFileAsBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.split(',')[1];
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
+export const readFileAsArrayBuffer = (file: File): Promise<ArrayBuffer> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+};
+
+// Helper to safely access widgets_values by index or name if available
+const getWidgetValue = (node: any, index: number) => {
+    if (node.widgets_values && Array.isArray(node.widgets_values) && node.widgets_values.length > index) {
+        return node.widgets_values[index];
+    }
+    return null;
+};
+
+// Search for model filename (prioritize extensions)
+const findModelFilename = (nodes: any[]): string | null => {
+    // 1. Priority: Checkpoint Loaders and UNET Loaders
+    // We explicitly exclude CLIP, VAE, ControlNet, LoRA to prevent misidentification of text encoders/etc as the main model
+    const mainLoaders = nodes.filter(n => {
+        const type = (n.type || n.class_type || "").toLowerCase();
+        const isLoader = type.includes("checkpoint") || type.includes("unet") || type.includes("loader");
+        // Exclude common auxiliary model loaders
+        const isExcluded = type.includes("clip") || type.includes("vae") || type.includes("controlnet") || type.includes("lora") || type.includes("save") || type.includes("ipadapter");
+        
+        return isLoader && !isExcluded;
+    });
+
+    // Sort to prioritize Checkpoint/UNET over generic "loader" which might still slip through
+    mainLoaders.sort((a, b) => {
+        const typeA = (a.type || a.class_type || "").toLowerCase();
+        const typeB = (b.type || b.class_type || "").toLowerCase();
+        const scoreA = (typeA.includes("checkpoint") || typeA.includes("unet")) ? 1 : 0;
+        const scoreB = (typeB.includes("checkpoint") || typeB.includes("unet")) ? 1 : 0;
+        return scoreB - scoreA;
+    });
+
+    for (const node of mainLoaders) {
+        // Workflow mode (widgets_values)
+        if (node.widgets_values) {
+            const val = node.widgets_values.find((v: any) => typeof v === 'string' && (v.endsWith('.safetensors') || v.endsWith('.ckpt') || v.endsWith('.pt') || v.endsWith('.gguf')));
+            if (val) return val;
+        }
+        // API mode (inputs)
+        if (node.inputs) {
+            if (node.inputs.ckpt_name) return node.inputs.ckpt_name;
+            if (node.inputs.unet_name) return node.inputs.unet_name;
+            if (node.inputs.model_name) return node.inputs.model_name;
+        }
+    }
+    
+    // 2. Fallback: If no dedicated loader found, scan all nodes for specific input keys common in API formats
+    for (const node of nodes) {
+        if (node.inputs) {
+             if (node.inputs.ckpt_name) return node.inputs.ckpt_name;
+             if (node.inputs.unet_name) return node.inputs.unet_name;
+        }
+    }
+
+    return null;
+};
+
+// Search for Resolution
+const findResolution = (nodes: any[]): string | null => {
+    // 1. Look for EmptyLatentImage
+    const latent = nodes.find(n => (n.type === 'EmptyLatentImage' || n.class_type === 'EmptyLatentImage'));
+    if (latent) {
+        let w, h;
+        if (latent.widgets_values) { // Workflow
+            w = latent.widgets_values[0];
+            h = latent.widgets_values[1];
+        } else if (latent.inputs) { // API
+            w = latent.inputs.width;
+            h = latent.inputs.height;
+        }
+        if (w && h) return `${w}x${h}`;
+    }
+
+    // 2. Generic scan for width/height keys with valid resolutions
+    for (const node of nodes) {
+        const inputs = node.inputs || {};
+        const width = inputs.width || (node.widgets_values && typeof node.widgets_values[0] === 'number' ? node.widgets_values[0] : 0);
+        const height = inputs.height || (node.widgets_values && typeof node.widgets_values[1] === 'number' ? node.widgets_values[1] : 0);
+        
+        // Simple heuristic: values > 256 and divisible by 8 or 64 are likely resolutions
+        if (typeof width === 'number' && typeof height === 'number' && width >= 256 && height >= 256) {
+             return `${width}x${height}`;
+        }
+    }
+    return null;
+};
+
+// Shared parser logic
+export const parseComfyMetadata = (input: any) => {
+    if (!input) return null;
+    
+    const details: any = {
+        model: 'Unknown',
+        seed: null,
+        cfg: null,
+        steps: null,
+        sampler: null,
+        scheduler: null,
+        resolution: null,
+        positive: '',
+        negative: ''
+    };
+
+    try {
+        let nodes: any[] = [];
+        let isWorkflow = false;
+
+        // Determine if input is API Prompt (Object) or Workflow (JSON with nodes array)
+        if (input.nodes && Array.isArray(input.nodes)) {
+            nodes = input.nodes;
+            isWorkflow = true;
+        } else if (typeof input === 'object') {
+            nodes = Object.values(input);
+        }
+
+        // Common extraction
+        const foundModel = findModelFilename(nodes);
+        if (foundModel) details.model = foundModel;
+
+        const foundRes = findResolution(nodes);
+        if (foundRes) details.resolution = foundRes;
+
+        // KSampler extraction
+        const ksampler = nodes.find(n => {
+            const t = (n.type || n.class_type || "").toLowerCase();
+            return t.includes("ksampler");
+        });
+
+        if (ksampler) {
+            if (isWorkflow) {
+                 // Heuristic for standard KSampler widget order: seed is often 0 or 1
+                 // [seed, control_after_generate, steps, cfg, sampler_name, scheduler, denoise]
+                 if (ksampler.widgets_values) {
+                     details.seed = ksampler.widgets_values[0];
+                     details.steps = ksampler.widgets_values[2];
+                     details.cfg = ksampler.widgets_values[3];
+                     details.sampler = ksampler.widgets_values[4];
+                     details.scheduler = ksampler.widgets_values[5];
+                 }
+            } else {
+                if (ksampler.inputs) {
+                    details.seed = ksampler.inputs.seed ?? ksampler.inputs.noise_seed;
+                    details.steps = ksampler.inputs.steps;
+                    details.cfg = ksampler.inputs.cfg;
+                    details.sampler = ksampler.inputs.sampler_name;
+                    details.scheduler = ksampler.inputs.scheduler;
+                }
+            }
+        }
+
+        // Text Prompts
+        // Looking for CLIPTextEncode nodes.
+        // In workflow, it's hard to know which is positive/negative without link tracing.
+        // We will just grab the first two distinct text values.
+        const textNodes = nodes.filter(n => {
+             const t = (n.type || n.class_type || "").toLowerCase();
+             return t.includes("cliptext") || t.includes("prompts");
+        });
+
+        const texts: string[] = [];
+        textNodes.forEach(n => {
+            let text = "";
+            if (n.widgets_values) text = n.widgets_values[0];
+            else if (n.inputs) text = n.inputs.text || n.inputs.string; // 'string' is sometimes used in primitive nodes
+            
+            if (typeof text === 'string' && text.length > 5 && !texts.includes(text)) {
+                texts.push(text);
+            }
+        });
+
+        if (texts.length > 0) details.positive = texts[0]; 
+        if (texts.length > 1) details.negative = texts[1]; 
+
+    } catch (e) {
+        console.error("Metadata parse error", e);
+    }
+    
+    return details;
+};
+
+export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> => {
+  if (file.type !== 'image/png') return {};
+
+  const buffer = await readFileAsArrayBuffer(file);
+  const dataView = new DataView(buffer);
+  const metadata: ComfyMetadata = {};
+  
+  if (dataView.getUint32(0) !== 0x89504E47) return metadata;
+
+  let offset = 8;
+  const textDecoder = new TextDecoder('utf-8');
+
+  while (offset < buffer.byteLength) {
+    const length = dataView.getUint32(offset);
+    const type = textDecoder.decode(new Uint8Array(buffer, offset + 4, 4));
+    
+    if (type === 'tEXt') {
+      const chunkData = new Uint8Array(buffer, offset + 8, length);
+      let separatorIndex = -1;
+      for (let i = 0; i < length; i++) {
+        if (chunkData[i] === 0) {
+          separatorIndex = i;
+          break;
+        }
+      }
+      
+      if (separatorIndex !== -1) {
+        const keyword = textDecoder.decode(chunkData.slice(0, separatorIndex));
+        const text = textDecoder.decode(chunkData.slice(separatorIndex + 1));
+        
+        try {
+            if (keyword === 'prompt') metadata.prompt = JSON.parse(text);
+            if (keyword === 'workflow') metadata.workflow = JSON.parse(text);
+        } catch (e) {
+        }
+      }
+    }
+    
+    offset += 12 + length;
+  }
+
+  return metadata;
+};
+
+export const buildFolderTree = (images: GalleryImage[]): FolderNode => {
+  const root: FolderNode = { name: 'Root', path: '', children: [], files: [] };
+
+  images.forEach(img => {
+    const fullPath = (img.file.webkitRelativePath || `Uploads/${img.name}`);
+    const parts = fullPath.split('/');
+    parts.pop();
+
+    let current = root;
+    let currentPath = '';
+
+    parts.forEach(part => {
+      currentPath = currentPath ? `${currentPath}/${part}` : part;
+      let child = current.children.find(c => c.name === part);
+      if (!child) {
+        child = { name: part, path: currentPath, children: [], files: [] };
+        current.children.push(child);
+      }
+      current = child;
+    });
+
+    current.files.push(img.id);
+  });
+
+  return root;
+};
+
+export const createZipArchive = async (images: GalleryImage[]): Promise<Blob> => {
+    const zip = new JSZip();
+    for (const img of images) {
+        const path = img.file.webkitRelativePath || img.name;
+        zip.file(path, img.file);
+        if (img.metadata?.workflow) {
+            const jsonName = path.replace(/\.[^/.]+$/, "") + "_workflow.json";
+            zip.file(jsonName, JSON.stringify(img.metadata.workflow, null, 2));
+        }
+    }
+    return await zip.generateAsync({ type: "blob" });
+};
+
+export const stitchImagesToCanvas = async (images: GalleryImage[]): Promise<string> => {
+    // Basic Grid Stitcher
+    const loadedImages = await Promise.all(images.filter(i => i.type === 'image').map(i => {
+        return new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = i.url;
+        });
+    }));
+
+    if (loadedImages.length === 0) throw new Error("No valid images to stitch");
+
+    const count = loadedImages.length;
+    const cols = Math.ceil(Math.sqrt(count));
+    const rows = Math.ceil(count / cols);
+    
+    // Assume all images are roughly same size for grid calculation, or max size
+    const maxWidth = Math.max(...loadedImages.map(i => i.width));
+    const maxHeight = Math.max(...loadedImages.map(i => i.height));
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * maxWidth;
+    canvas.height = rows * maxHeight;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) throw new Error("Canvas context failed");
+    
+    // Draw black background
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    loadedImages.forEach((img, idx) => {
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        // Center image in its cell
+        const x = c * maxWidth + (maxWidth - img.width) / 2;
+        const y = r * maxHeight + (maxHeight - img.height) / 2;
+        ctx.drawImage(img, x, y);
+    });
+
+    return canvas.toDataURL('image/png');
+};
+
+export const createVideoFromImages = async (images: GalleryImage[], fps: number = 2): Promise<Blob> => {
+    const loadedImages = await Promise.all(images.filter(i => i.type === 'image').map(i => {
+        return new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = i.url;
+        });
+    }));
+
+    if (loadedImages.length === 0) throw new Error("No images to stitch");
+
+    const canvas = document.createElement('canvas');
+    // Use first image dims as reference
+    canvas.width = loadedImages[0].width;
+    canvas.height = loadedImages[0].height;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) throw new Error("No canvas context");
+
+    const stream = canvas.captureStream(30); // 30fps stream
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const chunks: Blob[] = [];
+
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    
+    return new Promise((resolve, reject) => {
+        recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            resolve(blob);
+        };
+
+        recorder.start();
+
+        let index = 0;
+        const drawFrame = () => {
+            if (index >= loadedImages.length) {
+                recorder.stop();
+                return;
+            }
+            // Clear and draw fit contain
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const img = loadedImages[index];
+            // Scale logic
+            const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+            const x = (canvas.width / 2) - (img.width / 2) * scale;
+            const y = (canvas.height / 2) - (img.height / 2) * scale;
+            
+            ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+            
+            index++;
+            setTimeout(drawFrame, 1000 / fps);
+        };
+
+        drawFrame();
+    });
+};

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ComfyGallery 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: 'var(--accent)',
+              gray: {
+                750: '#2d3748',
+                850: '#1a202c',
+                950: '#0d1117',
+              }
+            },
+            boxShadow: {
+              'glow': '0 0 20px var(--accent-glow)',
+              'glow-lg': '0 0 35px var(--accent-glow)',
+              'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.3)',
+            },
+            animation: {
+              'spin-slow': 'spin 8s linear infinite',
+              'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'sparkle': 'sparkle 2s ease-in-out infinite',
+              'float': 'float 6s ease-in-out infinite',
+              'transform-icon': 'transform-icon 4s ease-in-out infinite',
+            },
+            keyframes: {
+              sparkle: {
+                '0%, 100%': { opacity: 1, transform: 'scale(1)' },
+                '50%': { opacity: 0.5, transform: 'scale(0.8)' },
+              },
+              float: {
+                "0%, 100%": { transform: "translateY(0)" },
+                "50%": { transform: "translateY(-10px)" },
+              },
+              'transform-icon': {
+                  '0%': { transform: 'rotate(0deg) scale(1)' },
+                  '25%': { transform: 'rotate(45deg) scale(1.15)' },
+                  '50%': { transform: 'rotate(0deg) scale(1)' },
+                  '75%': { transform: 'rotate(-45deg) scale(1.15)' },
+                  '100%': { transform: 'rotate(0deg) scale(1)' },
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-main: #050505;
+        --bg-panel: 20, 20, 20;
+        --bg-card: 10, 10, 10;
+        --text-main: #ffffff;
+        --text-dim: #a1a1aa;
+        --border-color: rgba(255, 255, 255, 0.08);
+        --accent: #3b82f6;
+        --accent-bg: #3b82f6;
+        --accent-glow: rgba(59, 130, 246, 0.4);
+        --glass-blur: 20px;
+        --ui-opacity: 0.9;
+        --ui-tint: 0.1;
+        --radius: 1.5rem;
+      }
+
+      body {
+        background-color: var(--bg-main);
+        background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #050505 70%);
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        color: var(--text-main);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      /* --- Themes --- */
+      body.theme-dark { --bg-main: #050505; --bg-panel: 20, 20, 20; }
+      
+      /* Improved Light Theme */
+      body.theme-light { 
+          --bg-main: #f3f4f6; 
+          --bg-panel: 255, 255, 255; 
+          --bg-card: 255, 255, 255;
+          --text-main: #111827; 
+          --text-dim: #6b7280;
+          --border-color: #e5e7eb;
+          --ui-opacity: 0.95;
+          --ui-tint: 0;
+          background-image: none;
+      }
+      body.theme-light .glass-panel {
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          border-color: #e5e7eb;
+      }
+
+      body.theme-ios18 { --bg-main: #000000; --bg-panel: 28, 28, 30; --radius: 1.75rem; }
+
+      /* Gradient Override for Primary Backgrounds */
+      .bg-primary {
+          background: var(--accent-bg) !important;
+      }
+
+      /* Floating Glass Panels */
+      .glass-panel {
+        background: rgba(var(--bg-panel), var(--ui-opacity));
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar { width: 0px; height: 0px; }
+      .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+      /* Context Menu */
+      .context-menu {
+        position: fixed;
+        background: rgba(var(--bg-panel), 0.98);
+        backdrop-filter: blur(30px);
+        border: 1px solid var(--border-color);
+        border-radius: 1rem;
+        box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.2);
+        z-index: 100;
+        min-width: 220px;
+        padding: 0.5rem;
+        animation: fade-in 0.1s ease-out;
+      }
+      .context-menu-item {
+        padding: 0.7rem 1rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--text-main);
+        font-size: 0.9rem;
+        border-radius: 0.75rem;
+        transition: all 0.2s;
+      }
+      .context-menu-item:hover { background-color: var(--accent); color: white; transform: translateX(2px); }
+      .context-menu-item.danger:hover { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+      /* Hover Glow */
+      .hover-glow { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+      .hover-glow:hover { 
+        box-shadow: 0 0 20px var(--accent-glow); 
+        transform: translateY(-1px);
+        border-color: var(--accent);
+      }
+
+      @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.563.0",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "jszip": "https://esm.sh/jszip@^3.10.1",
+    "@google/genai": "https://esm.sh/@google/genai@^1.39.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "uuid": "https://esm.sh/uuid@^13.0.0"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
