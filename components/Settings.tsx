@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+
+import React, { useState, useRef, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Lock, Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
-    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock
+    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
+    Sun, Moon, Sparkles, Share2, Radio, Info
 } from './Icons';
 import { AppSettings, Theme } from '../types';
 import { readFileAsBase64 } from '../utils/fileHelpers';
@@ -42,9 +44,39 @@ const LAYOUTS = [
     { id: 'reverse', label: 'Reverse', desc: 'Left Handed Mode' },
 ];
 
+const SHORTCUTS = [
+    { category: "General", keys: ["Esc"], action: "Close / Deselect All" },
+    { category: "General", keys: ["Ctrl", "A"], action: "Select All Images" },
+    { category: "General", keys: ["Del"], action: "Delete Selected" },
+    { category: "General", keys: ["Ctrl", "R"], action: "Refresh Library" },
+    { category: "Navigation", keys: ["←"], action: "Previous Image" },
+    { category: "Navigation", keys: ["→"], action: "Next Image" },
+    { category: "Navigation", keys: ["Double Click"], action: "Open Viewer" },
+    { category: "Media", keys: ["Space"], action: "Play / Pause Video" },
+    { category: "Selection", keys: ["Click"], action: "Select Single" },
+    { category: "Selection", keys: ["Ctrl", "Click"], action: "Toggle Selection" },
+    { category: "Selection", keys: ["Shift", "Click"], action: "Range Select" },
+];
+
 const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings, onRefreshLibrary }) => {
   const [activeSection, setActiveSection] = useState('general');
   const [newPassword, setNewPassword] = useState('');
+  const [excludeInput, setExcludeInput] = useState('');
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  // System Theme Detection
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(
+    window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => {
+        setSystemTheme(e.matches ? 'dark' : 'light');
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   const handlePasswordChange = () => {
     if (newPassword.length < 4) { alert("Password too short"); return; }
@@ -69,6 +101,27 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
       }
   };
 
+  const handleAddExcludedPath = () => {
+      if (excludeInput && !settings.excludedPaths.includes(excludeInput)) {
+          onUpdateSettings({...settings, excludedPaths: [...settings.excludedPaths, excludeInput]});
+          setExcludeInput('');
+      }
+  };
+
+  const handleRemoveExcludedPath = (path: string) => {
+      onUpdateSettings({...settings, excludedPaths: settings.excludedPaths.filter(p => p !== path)});
+  };
+
+  const handleLinkFolder = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files && e.target.files.length > 0) {
+          const path = e.target.files[0].webkitRelativePath.split('/')[0];
+          if (path) {
+              onUpdateSettings({...settings, defaultOutputFolder: path});
+              alert(`Linked folder: ${path}`);
+          }
+      }
+  };
+
   return (
     <div className="h-full flex flex-col animate-in slide-in-from-right backdrop-blur-3xl bg-black/50">
       <div className="flex items-center justify-between p-8 border-b border-white/10 shrink-0">
@@ -79,7 +132,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
       </div>
 
       <div className="flex items-center gap-2 px-8 py-4 border-b border-white/10 overflow-x-auto custom-scrollbar">
-          {['general', 'interface', 'optimization', 'storage', 'system', 'shortcuts', 'about'].map(sec => (
+          {['general', 'interface', 'library', 'network', 'optimization', 'storage', 'system', 'shortcuts', 'about'].map(sec => (
               <button 
                   key={sec}
                   onClick={() => setActiveSection(sec)}
@@ -98,7 +151,13 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <div className="flex gap-4">
                             <button onClick={() => onUpdateSettings({...settings, theme: 'light'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.theme === 'light' ? 'border-primary bg-primary/10 text-primary' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Light</button>
                             <button onClick={() => onUpdateSettings({...settings, theme: 'dark'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.theme === 'dark' ? 'border-blue-500 bg-blue-500/10 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Dark</button>
-                            <button onClick={() => onUpdateSettings({...settings, theme: 'auto'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.theme === 'auto' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Auto</button>
+                            <button onClick={() => onUpdateSettings({...settings, theme: 'auto'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium flex flex-col items-center justify-center gap-1.5 ${settings.theme === 'auto' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>
+                                <span>Auto</span>
+                                <div className={`flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full transition-colors ${settings.theme === 'auto' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-gray-400'}`}>
+                                    {systemTheme === 'dark' ? <Moon size={10} /> : <Sun size={10} />}
+                                    <span className="uppercase tracking-wider font-bold">{systemTheme}</span>
+                                </div>
+                            </button>
                         </div>
                     </div>
 
@@ -162,37 +221,31 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                                 />
                             ))}
                         </div>
-                        
-                        {settings.primaryColor === 'custom' && (
-                            <div className="bg-white/5 p-4 rounded-2xl border border-white/10 flex items-center gap-6 animate-in fade-in slide-in-from-top-2">
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase">Start Color</label>
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20">
-                                            <input type="color" value={settings.customGradientStart} onChange={(e) => onUpdateSettings({...settings, customGradientStart: e.target.value})} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] p-0 m-0 cursor-pointer border-0" />
-                                        </div>
-                                        <span className="text-xs font-mono text-[var(--text-dim)]">{settings.customGradientStart}</span>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase">End Color</label>
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20">
-                                            <input type="color" value={settings.customGradientEnd} onChange={(e) => onUpdateSettings({...settings, customGradientEnd: e.target.value})} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] p-0 m-0 cursor-pointer border-0" />
-                                        </div>
-                                        <span className="text-xs font-mono text-[var(--text-dim)]">{settings.customGradientEnd}</span>
-                                    </div>
-                                </div>
-                                <div className="flex-1 text-right">
-                                    <span className="text-xs text-[var(--text-dim)] italic">Changes apply instantly</span>
-                                </div>
-                            </div>
-                        )}
                     </div>
 
                     <div className="space-y-4">
-                        <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Columns size={16} /> UI Layout</label>
+                        <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><LayoutGrid size={16} /> Gallery Layout</label>
                         <div className="grid grid-cols-2 gap-4">
+                            <div className="col-span-2 bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <span className="block text-base font-medium text-[var(--text-main)] flex items-center gap-2"><ImageIcon size={18} className="text-blue-400"/> Thumbnail Style</span>
+                                        <span className="text-xs text-[var(--text-dim)]">Choose how images are displayed in the grid.</span>
+                                    </div>
+                                    <div className="flex bg-black/20 rounded-lg p-1 border border-white/5">
+                                        <button onClick={() => onUpdateSettings({...settings, thumbnailMode: 'normal'})} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${settings.thumbnailMode === 'normal' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'}`}>Normal</button>
+                                        <button onClick={() => onUpdateSettings({...settings, thumbnailMode: 'compact'})} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${settings.thumbnailMode === 'compact' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'}`}>Compact</button>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between border-t border-white/5 pt-4">
+                                    <div>
+                                        <span className="block text-base font-medium text-[var(--text-main)] flex items-center gap-2"><Video size={18} className="text-purple-400"/> Video Autoplay</span>
+                                        <span className="text-xs text-[var(--text-dim)]">Automatically play videos when visible in the grid.</span>
+                                    </div>
+                                    <input type="checkbox" checked={settings.videoAutoplay} onChange={(e) => onUpdateSettings({...settings, videoAutoplay: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
+                                </div>
+                            </div>
+                        
                             {LAYOUTS.map(l => (
                                 <button key={l.id} onClick={() => onUpdateSettings({...settings, layout: l.id as any})} className={`p-4 border rounded-2xl transition-all text-left flex flex-col gap-1 ${settings.layout === l.id ? 'border-primary bg-primary/10 text-[var(--text-main)]' : 'border-white/10 bg-white/5 text-[var(--text-dim)] hover:border-white/30'}`}>
                                     <span className="font-bold text-sm">{l.label}</span>
@@ -207,6 +260,21 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-6">
                              <div className="flex items-center gap-4"><span className="text-sm text-[var(--text-dim)] w-24">Opacity</span><input type="range" min="20" max="100" value={settings.uiTransparency} onChange={(e) => onUpdateSettings({...settings, uiTransparency: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-blue-500" /><span className="text-xs font-mono w-10 text-right text-[var(--text-main)]">{100 - settings.uiTransparency}%</span></div>
                              <div className="flex items-center gap-4"><span className="text-sm text-[var(--text-dim)] w-24">Tint</span><input type="range" min="0" max="90" value={settings.uiTintStrength} onChange={(e) => onUpdateSettings({...settings, uiTintStrength: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-pink-500" /><span className="text-xs font-mono w-10 text-right text-[var(--text-main)]">{settings.uiTintStrength}%</span></div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4">
+                        <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Sparkles size={16} /> Interactive Glow</label>
+                        <div className="flex bg-black/20 rounded-lg p-1 border border-white/5">
+                            {(['none', 'subtle', 'strong'] as const).map((mode) => (
+                                <button 
+                                    key={mode}
+                                    onClick={() => onUpdateSettings({...settings, hoverEffect: mode})}
+                                    className={`flex-1 px-4 py-2 rounded-md text-xs font-bold transition-all capitalize ${settings.hoverEffect === mode ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'}`}
+                                >
+                                    {mode}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
@@ -262,6 +330,98 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                                 </label>
                             )}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {activeSection === 'library' && (
+                <div className="space-y-8 max-w-3xl mx-auto">
+                    <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><FolderInput size={16} /> Library Locations</label>
+                    
+                    <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
+                        <div>
+                            <span className="block text-base font-medium text-[var(--text-main)]">Output Folder</span>
+                            <span className="text-xs text-[var(--text-dim)]">Select the default folder to load images from.</span>
+                        </div>
+                        <div className="flex gap-3">
+                            <input type="text" readOnly value={settings.defaultOutputFolder || "No folder linked"} className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-[var(--text-dim)] font-mono" />
+                            <button onClick={() => folderInputRef.current?.click()} className="px-6 py-3 bg-primary hover:brightness-110 text-white rounded-xl font-bold text-sm transition shadow-lg">Link Folder</button>
+                            <input type="file" ref={folderInputRef} className="hidden" onChange={handleLinkFolder} {...{webkitdirectory: "", directory: ""} as any} />
+                        </div>
+                    </div>
+
+                    <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
+                        <div>
+                            <span className="block text-base font-medium text-[var(--text-main)]">Excluded Folders</span>
+                            <span className="text-xs text-[var(--text-dim)]">Files in these folders will be hidden from the gallery.</span>
+                        </div>
+                        <div className="flex gap-3">
+                            <input type="text" placeholder="Folder name (e.g. 'trash')" value={excludeInput} onChange={(e) => setExcludeInput(e.target.value)} className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-primary outline-none" onKeyDown={(e) => e.key === 'Enter' && handleAddExcludedPath()} />
+                            <button onClick={handleAddExcludedPath} className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold transition"><Plus size={18} /></button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {settings.excludedPaths.map(path => (
+                                <div key={path} className="flex items-center gap-2 bg-red-500/20 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-lg text-xs">
+                                    <span>{path}</span>
+                                    <button onClick={() => handleRemoveExcludedPath(path)} className="hover:text-white"><X size={12} /></button>
+                                </div>
+                            ))}
+                            {settings.excludedPaths.length === 0 && <span className="text-xs text-[var(--text-dim)] italic">No exclusions set.</span>}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {activeSection === 'network' && (
+                <div className="space-y-8 max-w-3xl mx-auto">
+                    <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Network size={16} /> Remote Access</label>
+                    <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-6">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <span className="block text-base font-medium text-[var(--text-main)] flex items-center gap-2"><Share2 size={18} className="text-green-400"/> Tailscale Share</span>
+                                <span className="text-xs text-[var(--text-dim)]">Expose gallery via Tailscale network for remote viewing.</span>
+                            </div>
+                            <input type="checkbox" checked={settings.tailscaleShare} onChange={(e) => onUpdateSettings({...settings, tailscaleShare: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
+                        </div>
+                        
+                        {settings.tailscaleShare && (
+                            <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
+                                <div className="p-4 bg-black/30 rounded-xl border border-white/10">
+                                    <div className="flex items-center gap-3 text-sm text-gray-300">
+                                        <Radio size={16} className="text-green-500 animate-pulse" />
+                                        <span>Listening on Tailscale interface...</span>
+                                    </div>
+                                </div>
+
+                                <div className="p-5 bg-blue-500/5 border border-blue-500/10 rounded-2xl space-y-3">
+                                    <h4 className="text-sm font-bold text-blue-200 flex items-center gap-2"><Info size={16}/> Setup Guide for iOS & MacOS</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">1. Host (This PC)</span>
+                                            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
+                                                Ensure the <strong>Tailscale</strong> app is installed and running. This creates a secure private network between your devices.
+                                            </p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">2. Client (iPhone/Mac)</span>
+                                            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
+                                                Install Tailscale from the App Store. Log in to the <strong>same account</strong> as the host.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="pt-2 border-t border-blue-500/10 mt-2">
+                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">3. Connect</span>
+                                        <p className="text-xs text-[var(--text-dim)] mt-1">
+                                            Open Safari on your device and navigate to your host's Tailscale IP address:
+                                        </p>
+                                        <div className="mt-2 p-2 bg-black/40 rounded-lg border border-white/5 flex items-center justify-between group cursor-pointer hover:border-blue-500/30 transition">
+                                            <code className="text-xs font-mono text-blue-300">http://100.x.y.z:1420</code>
+                                            <span className="text-[10px] text-gray-600 group-hover:text-blue-400 uppercase font-bold tracking-wider">Copy IP from Tailscale App</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -337,8 +497,17 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                              </div>
                         </div>
                         
-                        <div className="pt-8 border-t border-white/10">
-                            <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2 mb-4"><Lock size={16} /> Security</label>
+                        <div className="pt-8 border-t border-white/10 space-y-4">
+                            <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2 mb-2"><Lock size={16} /> Security</label>
+                            
+                            <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between">
+                                <div>
+                                    <span className="block text-base font-medium text-[var(--text-main)]">Require Password</span>
+                                    <span className="text-xs text-[var(--text-dim)]">Enable password protection on startup.</span>
+                                </div>
+                                <input type="checkbox" checked={settings.enablePassword} onChange={(e) => onUpdateSettings({...settings, enablePassword: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
+                            </div>
+
                              <div className="flex gap-4">
                                 <input type="password" placeholder="New Password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-primary outline-none" />
                                 <button onClick={handlePasswordChange} className="bg-primary hover:bg-primary/80 text-white px-6 py-3 rounded-xl font-bold text-sm transition">Update Password</button>
@@ -348,10 +517,38 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                  </div>
             )}
             
-            {(activeSection === 'shortcuts' || activeSection === 'about') && (
+            {activeSection === 'shortcuts' && (
+                <div className="space-y-10 max-w-4xl mx-auto">
+                    <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Keyboard size={16} /> Keyboard Shortcuts</label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {['General', 'Navigation', 'Media', 'Selection'].map(category => (
+                            <div key={category} className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
+                                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 border-b border-white/5 pb-2">{category}</h3>
+                                <div className="space-y-3">
+                                    {SHORTCUTS.filter(s => s.category === category).map((shortcut, idx) => (
+                                        <div key={idx} className="flex justify-between items-center group">
+                                            <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">{shortcut.action}</span>
+                                            <div className="flex gap-1">
+                                                {shortcut.keys.map((key, kIdx) => (
+                                                    <kbd key={kIdx} className="bg-black/40 border border-white/10 px-2 py-1 rounded-md text-[10px] font-mono text-gray-400 min-w-[24px] text-center shadow-sm">
+                                                        {key}
+                                                    </kbd>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {activeSection === 'about' && (
                  <div className="flex flex-col items-center justify-center h-full text-[var(--text-dim)] space-y-4 opacity-50">
-                    <Keyboard size={48} />
-                    <span className="text-lg font-medium">Section Under Construction</span>
+                    <Monitor size={48} />
+                    <span className="text-lg font-medium">ComfyGallery 2</span>
+                    <span className="text-xs">Built for speed and aesthetics.</span>
                  </div>
             )}
 

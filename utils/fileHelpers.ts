@@ -1,3 +1,4 @@
+
 import { ComfyMetadata, FolderNode, GalleryImage } from '../types';
 import JSZip from 'jszip';
 
@@ -131,9 +132,17 @@ const findResolution = (nodes: any[]): string | null => {
     return null;
 };
 
+// Cache for parsed metadata to avoid expensive re-parsing of large JSON objects
+const metadataCache = new WeakMap<object, any>();
+
 // Shared parser logic
 export const parseComfyMetadata = (input: any) => {
-    if (!input) return null;
+    if (!input || typeof input !== 'object') return null;
+    
+    // Return cached result if available
+    if (metadataCache.has(input)) {
+        return metadataCache.get(input);
+    }
     
     const details: any = {
         model: 'Unknown',
@@ -156,7 +165,8 @@ export const parseComfyMetadata = (input: any) => {
         if (input.nodes && Array.isArray(input.nodes)) {
             nodes = input.nodes;
             isWorkflow = true;
-        } else if (typeof input === 'object') {
+        } else {
+            // Assume API format where keys are node IDs
             nodes = Object.values(input);
         }
 
@@ -224,6 +234,9 @@ export const parseComfyMetadata = (input: any) => {
     } catch (e) {
         console.error("Metadata parse error", e);
     }
+    
+    // Cache the result
+    metadataCache.set(input, details);
     
     return details;
 };

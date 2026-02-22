@@ -1,3 +1,4 @@
+
 export interface ComfyMetadata {
   prompt?: any;
   workflow?: any;
@@ -66,6 +67,7 @@ export interface AppSettings {
   theme: Theme;
   primaryColor: string;
   layout: 'modern' | 'full' | 'compact' | 'minimal' | 'reverse';
+  viewMode: 'grid' | 'list'; // New setting for Explorer View
   gridSize: number;
   enableInterfaceSounds: boolean;
   enableSystemSounds: boolean;
@@ -90,12 +92,19 @@ export interface AppSettings {
   
   // New Optimization & Content Settings
   nsfwBlur: boolean; // Replaces nsfwMode
+  videoAutoplay: boolean; // New: Toggle video autoplay
+  thumbnailMode: 'normal' | 'compact'; // New: Thumbnail size/style
+  hoverEffect: 'none' | 'subtle' | 'strong'; // New: Interactive glow intensity
   virtualScrolling: boolean;
   memorySaver: boolean;
   hardwareAcceleration: boolean;
   
+  // Library Management
+  excludedPaths: string[]; // New: Folders to hide
+  
   // Security
   autoLockTimeout: number; // in milliseconds
+  enablePassword: boolean; // New: Optional password protection
 }
 
 export interface ContextMenuState {
@@ -109,6 +118,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'ios18',
   primaryColor: 'blue',
   layout: 'modern',
+  viewMode: 'grid',
   gridSize: 5,
   enableInterfaceSounds: true,
   enableSystemSounds: true,
@@ -130,9 +140,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundGradientAngle: 135,
   
   nsfwBlur: false, // Default off
+  videoAutoplay: false, // Default off
+  thumbnailMode: 'normal',
+  hoverEffect: 'subtle', // Default refined to subtle
   virtualScrolling: true,
   memorySaver: true,
   hardwareAcceleration: true,
   
-  autoLockTimeout: 300000 // 5 minutes default
+  excludedPaths: [],
+  
+  autoLockTimeout: 300000, // 5 minutes default
+  enablePassword: true // Default on
 };

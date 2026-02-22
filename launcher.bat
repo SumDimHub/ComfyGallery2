@@ -1,3 +1,4 @@
+
 @echo off
 TITLE ComfyGallery 2 Launcher
 COLOR 0A
