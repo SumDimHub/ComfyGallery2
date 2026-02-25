@@ -7,7 +7,7 @@ import {
   Sparkles, Globe, MapPin, Copy, FileText, Square, Monitor, Smartphone, Tablet, Film, GripVertical,
   PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Heart, Repeat, Plus, Music,
   LogOut, FolderInput, Command, Clock, Cpu, FileJson, Download, Grid, ShieldAlert, Zap,
-  Eye as EyeIcon, Power, Database, Image as ImageIcon, Play, Pause, Table
+  EyeIcon, Power, Database, ImageIcon, Play, Pause, Table, ShieldCheck, Fingerprint, Brain, Aperture
 } from './components/Icons';
 import ImageViewer from './components/ImageViewer';
 import SettingsPanel from './components/Settings';
@@ -866,26 +866,68 @@ export const App: React.FC = () => {
                             initial={{ scale: 0, rotate: -180 }}
                             animate={{ scale: 1, rotate: 0 }}
                             transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
-                            className="w-20 h-20 mb-6 bg-gradient-to-br from-primary to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 group"
+                            className="w-28 h-28 mb-6 relative flex items-center justify-center"
                         >
-                            <Sparkles className="text-white group-hover:rotate-12 transition-transform duration-500" size={36} />
+                            {/* Outer Rotating Ring */}
+                            <motion.div 
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                                className="absolute inset-0 rounded-full border border-dashed border-white/20"
+                            />
+                            
+                            {/* Main Icon Container */}
+                            <div className="absolute inset-2 bg-gradient-to-br from-primary/20 to-purple-600/20 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(var(--primary-rgb),0.3)] border border-white/10 group overflow-hidden backdrop-blur-sm">
+                                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                
+                                {/* Central Gallery Icon */}
+                                <LayoutGrid className="text-primary group-hover:scale-110 transition-transform duration-500 drop-shadow-[0_0_15px_rgba(var(--primary-rgb),0.6)] relative z-10" size={48} strokeWidth={1.5} />
+                                
+                                {/* Background Glow Animation */}
+                                <motion.div
+                                    animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.6, 0.3] }}
+                                    transition={{ duration: 3, repeat: Infinity }}
+                                    className="absolute inset-0 bg-primary/10 blur-xl z-0"
+                                />
+                            </div>
+
+                            {/* Floating Badge (Gallery/Image) */}
+                            <motion.div 
+                                initial={{ scale: 0, x: 20, y: -20 }}
+                                animate={{ scale: 1, x: 0, y: 0 }}
+                                transition={{ delay: 0.5, type: "spring", stiffness: 300, damping: 15 }}
+                                className="absolute -top-1 -right-1 bg-black/60 backdrop-blur-md border border-white/10 p-2 rounded-full shadow-lg z-20"
+                            >
+                                <ImageIcon size={16} className="text-white" />
+                            </motion.div>
+
+                            {/* Floating Badge (Magic/Generative) */}
+                            <motion.div 
+                                initial={{ scale: 0, x: -20, y: 20 }}
+                                animate={{ scale: 1, x: 0, y: 0 }}
+                                transition={{ delay: 0.6, type: "spring", stiffness: 300, damping: 15 }}
+                                className="absolute -bottom-1 -left-1 bg-black/60 backdrop-blur-md border border-white/10 p-2 rounded-full shadow-lg z-20"
+                            >
+                                <Sparkles size={16} className="text-yellow-400 animate-pulse" />
+                            </motion.div>
                         </motion.div>
+
                         <motion.h1 
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.3 }}
-                            className="text-3xl font-bold text-white mb-2 tracking-tight text-center"
+                            className="text-4xl font-bold text-white mb-2 tracking-tight text-center bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60"
                         >
                             ComfyGallery
                         </motion.h1>
-                        <motion.p 
+                        <motion.div 
                             initial={{ opacity: 0 }}
-                            animate={{ opacity: 0.6 }}
+                            animate={{ opacity: 1 }}
                             transition={{ delay: 0.4 }}
-                            className="text-xs text-gray-400 uppercase tracking-widest font-medium"
+                            className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5"
                         >
-                            Secure Generation Vault
-                        </motion.p>
+                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                            <span className="text-[10px] text-gray-400 uppercase tracking-widest font-medium">AI Generation Vault</span>
+                        </motion.div>
                     </div>
 
                     <div className="p-10 pt-2">
@@ -897,15 +939,15 @@ export const App: React.FC = () => {
                             >
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Lock size={16} className="text-gray-500 group-focus-within:text-primary transition-colors" />
+                                        <Lock size={18} className="text-gray-500 group-focus-within:text-primary transition-colors" />
                                     </div>
                                     <input 
                                         type="password" 
                                         autoFocus 
                                         value={passwordInput} 
                                         onChange={(e) => setPasswordInput(e.target.value)} 
-                                        placeholder="Enter Password" 
-                                        className="w-full bg-white/5 border border-white/10 text-white pl-11 pr-4 py-4 rounded-xl focus:border-primary/50 focus:bg-white/10 focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder-gray-600 text-sm font-medium" 
+                                        placeholder="Enter Access Key" 
+                                        className="w-full bg-white/5 border border-white/10 text-white pl-12 pr-4 py-4 rounded-xl focus:border-primary/50 focus:bg-white/10 focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder-gray-600 text-sm font-medium tracking-wide" 
                                     />
                                 </div>
                             </motion.div>
@@ -915,10 +957,12 @@ export const App: React.FC = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.6 }}
                                 type="submit" 
-                                className="w-full bg-white text-black font-bold py-4 rounded-xl hover:bg-gray-100 active:scale-[0.98] transition-all shadow-lg hover:shadow-white/10 text-sm uppercase tracking-wide flex items-center justify-center gap-2 group"
+                                className="w-full bg-white text-black font-bold py-4 rounded-xl hover:bg-gray-100 active:scale-[0.98] transition-all shadow-lg hover:shadow-white/20 text-sm uppercase tracking-wide flex items-center justify-center gap-3 group relative overflow-hidden"
                             >
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
+                                <Fingerprint size={20} className="text-black/70 group-hover:text-black transition-colors" />
                                 <span>Unlock Vault</span>
-                                <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                                <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform ml-1" />
                             </motion.button>
                         </form>
                     </div>
@@ -930,7 +974,11 @@ export const App: React.FC = () => {
                     transition={{ delay: 0.8 }}
                     className="flex flex-col items-center gap-2"
                 >
-                    <p className="text-[10px] text-gray-500 font-mono tracking-tight">COMFY_SYSTEM_INIT v3.0 // ENCRYPTED</p>
+                    <div className="flex items-center gap-4 text-[10px] text-gray-600 font-mono tracking-tight uppercase">
+                        <span className="flex items-center gap-1"><Cpu size={10}/> System Ready</span>
+                        <span className="w-px h-3 bg-gray-800"></span>
+                        <span className="flex items-center gap-1"><ShieldCheck size={10}/> Encrypted</span>
+                    </div>
                 </motion.div>
           </motion.div>
       </div>

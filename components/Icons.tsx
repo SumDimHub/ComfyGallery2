@@ -15,8 +15,13 @@ import {
   ShieldAlert, AppWindow,
   Power, Database,
   Sun, Moon, Share2, Radio,
-  Table
+  Table,
+  Menu, MoreHorizontal, MoreVertical, ShieldCheck, Fingerprint,
+  Brain, Aperture
 } from 'lucide-react';
+
+export const EyeIcon = Eye;
+export const ImageIcon = Image;
 
 export { 
   LayoutGrid, Image, Settings, Upload, X, Info, ChevronLeft, ChevronRight, ChevronDown,
@@ -33,5 +38,7 @@ export {
   ShieldAlert, AppWindow,
   Power, Database,
   Sun, Moon, Share2, Radio,
-  Table
+  Table,
+  Menu, MoreHorizontal, MoreVertical, ShieldCheck, Fingerprint,
+  Brain, Aperture
 };
