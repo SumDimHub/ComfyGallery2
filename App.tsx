@@ -15,7 +15,7 @@ import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode,
 import { extractComfyMetadata, readFileAsBase64, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
 import { v4 as uuidv4 } from 'uuid';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 // --- Color Utils ---
 const getColorHex = (name: string): string => {
