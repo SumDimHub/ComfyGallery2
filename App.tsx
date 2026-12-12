@@ -38,6 +38,18 @@ const getGradientValue = (name: string): string | null => {
     }
 }
 
+// Cache normalized metadata search text by object identity to avoid repeated JSON serialization.
+const metadataSearchCache = new WeakMap<object, string>();
+const getMetadataSearchText = (metadata: GalleryImage['metadata']): string => {
+    if (!metadata) return '';
+    const cached = metadataSearchCache.get(metadata);
+    if (cached !== undefined) return cached;
+    let normalized = '';
+    try { normalized = JSON.stringify(metadata).toLowerCase(); } catch { /* Ignore malformed metadata. */ }
+    metadataSearchCache.set(metadata, normalized);
+    return normalized;
+};
+
 // --- Explorer Row Component (List View) ---
 const ExplorerRow = React.memo(({ 
     img, 
@@ -417,7 +429,7 @@ export const App: React.FC = () => {
             });
         }
     }
-    result = result.map(img => ({...img, isFavorite: favoriteIds.has(img.id)}));
+    result = result.map(img => { const isFavorite = favoriteIds.has(img.id); return img.isFavorite === isFavorite ? img : { ...img, isFavorite }; });
     if (filters.mediaType !== 'all') result = result.filter(img => img.type === filters.mediaType);
     if (filters.startDate) {
         const [y, m, d] = filters.startDate.split('-').map(Number);
@@ -433,7 +445,7 @@ export const App: React.FC = () => {
     if (filters.favoritesOnly && activeView !== 'favorites') result = result.filter(img => favoriteIds.has(img.id));
     if (searchQuery) {
         const q = searchQuery.toLowerCase().trim();
-        result = result.filter(img => img.name.toLowerCase().includes(q) || JSON.stringify(img.metadata).toLowerCase().includes(q));
+        result = result.filter(img => img.name.toLowerCase().includes(q) || getMetadataSearchText(img.metadata).includes(q));
     }
     if (settings.shuffle) {
         // Fisher-Yates avoids the biased comparator-based shuffle.
