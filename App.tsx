@@ -15,7 +15,7 @@ import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode,
 import { extractComfyMetadata, readFileAsBase64, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
 import { v4 as uuidv4 } from 'uuid';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 // --- Color Utils ---
 const getColorHex = (name: string): string => {
@@ -333,7 +333,7 @@ export const App: React.FC = () => {
       }
   });
 
-  const [isAuthenticated, setIsAuthenticated] = useState(!settings.enablePassword);
+  const [isAuthenticated, setIsAuthenticated] = useState(!settings.enablePassword || !localStorage.getItem('comfyGalleryPassword'));
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState(false);
   const [isShutdown, setIsShutdown] = useState(false);
@@ -414,7 +414,11 @@ export const App: React.FC = () => {
     // EXCLUSION LOGIC
     if (settings.excludedPaths.length > 0) {
         result = result.filter(img => {
-            return !settings.excludedPaths.some(exPath => img.path.includes(exPath));
+            return !settings.excludedPaths.some(exPath => {
+                const normalizedPath = img.path.replace(/\\/g, '/').replace(/\/+$/, '');
+                const normalizedExcluded = exPath.replace(/\\/g, '/').replace(/\/+$/, '');
+                return normalizedPath === normalizedExcluded || normalizedPath.startsWith(`${normalizedExcluded}/`);
+            });
         });
     }
 
@@ -430,7 +434,7 @@ export const App: React.FC = () => {
         } else if (activeView === 'folder' && activeFolderPath) {
              result = result.filter(img => {
                 const imgDir = (img.file.webkitRelativePath || 'Imports').split('/').slice(0, -1).join('/');
-                return imgDir.startsWith(activeFolderPath);
+                return imgDir === activeFolderPath || imgDir.startsWith(`${activeFolderPath}/`);
             });
         }
     }
@@ -439,12 +443,12 @@ export const App: React.FC = () => {
     if (filters.startDate) {
         const [y, m, d] = filters.startDate.split('-').map(Number);
         const start = new Date(y, m - 1, d, 0, 0, 0).getTime();
-        result = result.filter(img => img.createdAt >= start);
+        result = result.filter(img => (img.file.lastModified || img.createdAt) >= start);
     }
     if (filters.endDate) {
         const [y, m, d] = filters.endDate.split('-').map(Number);
         const end = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
-        result = result.filter(img => img.createdAt <= end);
+        result = result.filter(img => (img.file.lastModified || img.createdAt) <= end);
     }
     if (filters.hasMetadata) result = result.filter(img => img.metadata && (img.metadata.workflow || img.metadata.prompt));
     if (filters.favoritesOnly && activeView !== 'favorites') result = result.filter(img => favoriteIds.has(img.id));
@@ -452,7 +456,13 @@ export const App: React.FC = () => {
         const q = searchQuery.toLowerCase().trim();
         result = result.filter(img => img.name.toLowerCase().includes(q) || JSON.stringify(img.metadata).toLowerCase().includes(q));
     }
-    if (settings.shuffle) result = result.sort(() => Math.random() - 0.5);
+    if (settings.shuffle) {
+        // Fisher-Yates avoids the biased comparator-based shuffle.
+        for (let i = result.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [result[i], result[j]] = [result[j], result[i]];
+        }
+    }
     else {
         result = result.sort((a, b) => {
             if (sortOrder === 'newest') return b.createdAt - a.createdAt;
@@ -483,15 +493,13 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    // Viewport changes should adapt navigation, not overwrite the user's saved layout.
     if (viewportMode === 'mobile') {
-        setSettings(s => ({ ...s, gridSize: 2, layout: 'compact' }));
         setLeftSidebarOpen(false);
         setRightSidebarOpen(false);
     } else if (viewportMode === 'tablet') {
-        setSettings(s => ({ ...s, gridSize: 3, layout: 'modern' }));
-        setLeftSidebarOpen(false); 
+        setLeftSidebarOpen(false);
     } else {
-        setSettings(s => ({ ...s, gridSize: 5, layout: 'modern' }));
         setLeftSidebarOpen(true);
     }
   }, [viewportMode]);
@@ -639,24 +647,47 @@ export const App: React.FC = () => {
   };
 
   const processFiles = async (files: File[]) => {
-    const newImages: GalleryImage[] = await Promise.all(files.map(async (file) => {
-      if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
-           const text = await file.text(); let metadata: any = {};
-           try { const json = JSON.parse(text); if (json.nodes && Array.isArray(json.nodes)) metadata.workflow = json; else metadata.prompt = json; } catch(e) { }
-           return { id: uuidv4(), file, url: '', name: file.name, type: 'json', path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
+    // Bound concurrent reads/parsing to avoid transient memory spikes on large imports.
+    const newImages = new Array<GalleryImage>(files.length);
+    let nextIndex = 0;
+    const worker = async () => {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= files.length) return;
+        const file = files[index];
+        try {
+          if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
+            let metadata: any = {};
+            try {
+              const json = JSON.parse(await file.text());
+              if (json?.nodes && Array.isArray(json.nodes)) metadata.workflow = json;
+              else metadata.prompt = json;
+            } catch (error) { console.warn(`Skipping invalid workflow JSON: ${file.name}`, error); }
+            newImages[index] = { id: uuidv4(), file, url: '', name: file.name, type: 'json', path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
+            continue;
+          }
+          const type = isVideo(file) ? 'video' : 'image';
+          let metadata;
+          if (type === 'image') {
+            try { metadata = await extractComfyMetadata(file); }
+            catch (error) { console.warn(`Could not read metadata from ${file.name}`, error); }
+          }
+          newImages[index] = { id: uuidv4(), file, url: URL.createObjectURL(file), name: file.name, type, path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
+        } catch (error) { console.error(`Failed to import ${file.name}`, error); }
       }
-      const type = isVideo(file) ? 'video' : 'image';
-      const metadata = type === 'image' ? await extractComfyMetadata(file) : undefined;
-      return { id: uuidv4(), file, url: URL.createObjectURL(file), name: file.name, type: type as any, path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
-    }));
-    setImages(prev => { const updated = [...prev, ...newImages]; setFolderTree(buildFolderTree(updated)); return updated; }); handleSound('success');
+    };
+    await Promise.all(Array.from({ length: Math.min(4, files.length) }, () => worker()));
+    const imported = newImages.filter((image): image is GalleryImage => Boolean(image));
+    if (imported.length === 0) return;
+    setImages(prev => { const updated = [...prev, ...imported]; setFolderTree(buildFolderTree(updated)); return updated; });
+    handleSound('success');
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => { if (event.target.files) await processFiles(Array.from(event.target.files) as File[]); if (fileInputRef.current) fileInputRef.current.value = ''; if (folderInputRef.current) folderInputRef.current.value = ''; };
   const handleLogin = (e: React.FormEvent) => { 
       e.preventDefault(); 
-      const storedPass = localStorage.getItem('comfyGalleryPassword') || 'comfypass'; 
-      if (passwordInput.trim() === storedPass) { handleSound('login'); setIsAuthenticated(true); } 
+      const storedPass = localStorage.getItem('comfyGalleryPassword');
+      if (storedPass && passwordInput === storedPass) { handleSound('login'); setIsAuthenticated(true); } 
       else { handleSound('error'); setAuthError(true); setTimeout(() => setAuthError(false), 500); } 
   };
   const handleLogOff = () => { handleSound('logout'); setIsAuthenticated(false); setPasswordInput(''); };
@@ -744,6 +775,7 @@ export const App: React.FC = () => {
           link.href = url;
           link.download = `video_stitch_${Date.now()}.webm`;
           link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           handleSound('success');
       } catch (e) { alert("Failed to create video."); }
       closeContextMenu();
@@ -759,6 +791,7 @@ export const App: React.FC = () => {
           link.href = url;
           link.download = `archive_${Date.now()}.zip`;
           link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           handleSound('success');
       } catch(e) { alert("Failed to archive."); }
       closeContextMenu();

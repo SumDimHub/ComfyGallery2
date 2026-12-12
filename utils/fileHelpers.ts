@@ -242,49 +242,70 @@ export const parseComfyMetadata = (input: any) => {
 };
 
 export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> => {
-  if (file.type !== 'image/png') return {};
-
-  const buffer = await readFileAsArrayBuffer(file);
-  const dataView = new DataView(buffer);
+  if (file.type !== 'image/png' && !file.name.toLowerCase().endsWith('.png')) return {};
+  const buffer = await file.arrayBuffer();
   const metadata: ComfyMetadata = {};
-  
-  if (dataView.getUint32(0) !== 0x89504E47) return metadata;
-
+  if (buffer.byteLength < 8) return metadata;
+  const bytes = new Uint8Array(buffer);
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!signature.every((value, index) => bytes[index] === value)) return metadata;
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder('utf-8');
+  const MAX_METADATA_CHUNK = 64 * 1024 * 1024;
   let offset = 8;
-  const textDecoder = new TextDecoder('utf-8');
-
-  while (offset < buffer.byteLength) {
-    const length = dataView.getUint32(offset);
-    const type = textDecoder.decode(new Uint8Array(buffer, offset + 4, 4));
-    
-    if (type === 'tEXt') {
-      const chunkData = new Uint8Array(buffer, offset + 8, length);
-      let separatorIndex = -1;
-      for (let i = 0; i < length; i++) {
-        if (chunkData[i] === 0) {
-          separatorIndex = i;
-          break;
+  const decodeJson = (keyword: string, text: string) => {
+    if (keyword !== 'prompt' && keyword !== 'workflow') return;
+    try {
+      const parsed = JSON.parse(text);
+      if (keyword === 'prompt') metadata.prompt = parsed;
+      else metadata.workflow = parsed;
+    } catch { /* Ignore malformed metadata without failing the import. */ }
+  };
+  const decompress = async (compressed: Uint8Array): Promise<string | null> => {
+    if (typeof DecompressionStream === 'undefined') return null;
+    try {
+      const raw = compressed.buffer.slice(compressed.byteOffset, compressed.byteOffset + compressed.byteLength) as ArrayBuffer;
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'));
+      return decoder.decode(await new Response(stream).arrayBuffer());
+    } catch { return null; }
+  };
+  while (offset + 12 <= buffer.byteLength) {
+    const length = view.getUint32(offset);
+    const chunkEnd = offset + 12 + length;
+    if (length > MAX_METADATA_CHUNK || chunkEnd > buffer.byteLength) break;
+    const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+    const chunk = bytes.subarray(offset + 8, offset + 8 + length);
+    if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') {
+      const keywordEnd = chunk.indexOf(0);
+      if (keywordEnd > 0) {
+        const keyword = decoder.decode(chunk.subarray(0, keywordEnd));
+        let text: string | null = null;
+        if (type === 'tEXt') text = decoder.decode(chunk.subarray(keywordEnd + 1));
+        else if (type === 'zTXt' && keywordEnd + 2 <= chunk.length && chunk[keywordEnd + 1] === 0) {
+          text = await decompress(chunk.subarray(keywordEnd + 2));
+        } else if (type === 'iTXt' && keywordEnd + 3 <= chunk.length) {
+          const compressionFlag = chunk[keywordEnd + 1];
+          const compressionMethod = chunk[keywordEnd + 2];
+          let cursor = keywordEnd + 3;
+          const languageEnd = chunk.indexOf(0, cursor);
+          if (languageEnd !== -1) {
+            cursor = languageEnd + 1;
+            const translatedEnd = chunk.indexOf(0, cursor);
+            if (translatedEnd !== -1) {
+              cursor = translatedEnd + 1;
+              if (compressionFlag === 0) text = decoder.decode(chunk.subarray(cursor));
+              else if (compressionFlag === 1 && compressionMethod === 0) text = await decompress(chunk.subarray(cursor));
+            }
+          }
         }
-      }
-      
-      if (separatorIndex !== -1) {
-        const keyword = textDecoder.decode(chunkData.slice(0, separatorIndex));
-        const text = textDecoder.decode(chunkData.slice(separatorIndex + 1));
-        
-        try {
-            if (keyword === 'prompt') metadata.prompt = JSON.parse(text);
-            if (keyword === 'workflow') metadata.workflow = JSON.parse(text);
-        } catch (e) {
-        }
+        if (text !== null) decodeJson(keyword, text);
       }
     }
-    
-    offset += 12 + length;
+    offset = chunkEnd;
+    if (type === 'IEND') break;
   }
-
   return metadata;
 };
-
 export const buildFolderTree = (images: GalleryImage[]): FolderNode => {
   const root: FolderNode = { name: 'Root', path: '', children: [], files: [] };
 
