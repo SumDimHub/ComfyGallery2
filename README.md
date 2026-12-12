@@ -1,7 +1,7 @@
 # ComfyGallery 2
 
 <p align="center">
-  <img src="public/comfygallery-mark.svg" width="96" height="96" alt="ComfyGallery 2 logo">
+  <img src="/comfygallery-mark.svg" width="96" height="96" alt="ComfyGallery 2 logo">
 </p>
 
 A fast, local-first desktop gallery for ComfyUI images, videos, and workflow metadata.
