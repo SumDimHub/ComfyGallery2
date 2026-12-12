@@ -1,37 +1,36 @@
 # ComfyGallery 2
 
-A local-first gallery for browsing ComfyUI images, videos, and workflow metadata.
+<p align="center">
+  <img src="public/comfygallery-mark.svg" width="96" height="96" alt="ComfyGallery 2 logo">
+</p>
 
-## Requirements
-- Node.js 22.12 or newer and npm
-- For Windows desktop builds: Rust stable, Microsoft C++ Build Tools, and WebView2 Runtime
+A fast, local-first desktop gallery for ComfyUI images, videos, and workflow metadata.
 
-## Browser development
-```powershell
-npm install
-npm run dev
-```
-Vite binds to `127.0.0.1:3000` by default.
+## Highlights
+- Browse images, videos, and workflow JSON in one place.
+- Inspect ComfyUI prompt and workflow metadata embedded in PNG files.
+- Organize folders, favorites, playlists, and collections.
+- Compare images, preview media, filter, search, and export archives.
+- Customize themes, layouts, thumbnails, and playback behavior.
+- Session-only preferences and imports: the application does not save gallery content or settings to browser local storage.
 
-## Web build
+## Windows desktop
+Use the private repository's **Releases** page to download the latest installer. Choose the MSI for a standard Windows installation. To update, download and run the newest MSI; Windows Installer will update the existing installation.
+
+If no release is listed yet, the installer package has not been published. The release workflow builds MSI and NSIS installers when a version tag is pushed.
+
+## Development
+Requirements: Node.js 22.12+, npm, Rust stable, Microsoft C++ Build Tools, and WebView2 Runtime.
+
 ```powershell
 npm install
 npm run typecheck
 npm run build
-npm run preview
+npm run tauri build
 ```
 
-## Native desktop app (Tauri 2)
-Install the Tauri prerequisites for your operating system, then run `npm install` and `npm run tauri dev`. Build a release bundle with `npm run tauri build`.
-
-The native Rust crate lives in `src-tauri`. Its PNG reader streams chunks from disk and supports ComfyUI `prompt` and `workflow` JSON in PNG `tEXt`, `zTXt`, and `iTXt` chunks. The browser import flow remains available; wiring native folder indexing and native metadata reads into the desktop import UI is a follow-up step.
+## Storage and performance
+ComfyGallery keeps imported files in memory for the current session and reads source files directly. It does not create a local media library or write thumbnails/previews to disk. WebView2 and Windows may still maintain their own runtime caches and logs outside the application's control. Preferences reset when the app closes.
 
 ## Privacy
-No Gemini API key is injected into the browser bundle. Never put private credentials in `VITE_*` variables because Vite exposes those values to client code. Cloud AI features should use a secured server-side service.
-
-## Validation
-```powershell
-npm run typecheck
-npm run build
-cargo check --manifest-path src-tauri/Cargo.toml
-```
+ComfyGallery is designed to work locally. It does not require an account or cloud AI credentials.
