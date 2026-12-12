@@ -15,7 +15,7 @@ A fast, local-first desktop gallery for ComfyUI images, videos, and workflow met
 - Session-only preferences and imports: the application does not save gallery content or settings to browser local storage.
 
 ## Windows desktop
-Use the private repository's **Releases** page to download the latest installer. Choose the MSI for a standard Windows installation. To update, download and run the newest MSI; Windows Installer will update the existing installation.
+Use the private repository's **Releases** page to download the latest installer. Choose the MSI for a standard Windows installation. To update from Windows, run `Update-ComfyGallery.bat`. If GitHub CLI (`gh`) is installed and authenticated, it downloads and launches the latest MSI; otherwise it opens the private Releases page in your browser.
 
 If no release is listed yet, the installer package has not been published. The release workflow builds MSI and NSIS installers when a version tag is pushed.
 
