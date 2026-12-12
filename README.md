@@ -66,7 +66,7 @@ See [the installation and update guide](docs/INSTALLATION.md) for end-user instr
 
 ## Privacy
 
-ComfyGallery is designed to work locally. There is no sign-in, no password gate, and no built-in cloud AI integration. Imported media remains on your device.
+ComfyGallery is designed to work locally. No account is required. Imported media remains on your device.
 
 ## Support
 
