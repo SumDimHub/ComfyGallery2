@@ -9,7 +9,7 @@ import {
 import { GalleryImage, LoopMode } from '../types';
 import { readFileAsBase64, parseComfyMetadata } from '../utils/fileHelpers';
 import { playSound } from '../utils/soundUtils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface ImageViewerProps {
   image: GalleryImage;
