@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 title ComfyGallery 2 - Update
 set "REPO=DimmSum88/ComfyGallery2"
 set "DOWNLOAD_DIR=%TEMP%\ComfyGallery2-Update"
@@ -13,7 +13,7 @@ if errorlevel 1 goto browser
 for %%F in ("%DOWNLOAD_DIR%\*.msi") do (
   if exist "%%~fF" (
     start /wait msiexec.exe /i "%%~fF"
-    exit /b %errorlevel%
+    exit /b !errorlevel!
   )
 )
 :browser
