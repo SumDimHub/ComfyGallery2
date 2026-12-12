@@ -103,8 +103,6 @@ export interface AppSettings {
   excludedPaths: string[]; // New: Folders to hide
   
   // Security
-  autoLockTimeout: number; // in milliseconds
-  enablePassword: boolean; // New: Optional password protection
 }
 
 export interface ContextMenuState {
