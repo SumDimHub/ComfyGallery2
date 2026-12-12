@@ -60,7 +60,6 @@ const SHORTCUTS = [
 
 const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings, onRefreshLibrary }) => {
   const [activeSection, setActiveSection] = useState('general');
-  const [newPassword, setNewPassword] = useState('');
   const [excludeInput, setExcludeInput] = useState('');
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -78,11 +77,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  const handlePasswordChange = () => {
-    if (newPassword.length < 4) { alert("Password too short"); return; }
-    localStorage.setItem('comfyGalleryPassword', newPassword);
-    alert("Password updated successfully"); setNewPassword('');
-  };
+
 
   const handleBackgroundUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files[0]) {
@@ -485,34 +480,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                             </div>
                             <input type="checkbox" checked={settings.enableSystemSounds} onChange={(e) => onUpdateSettings({...settings, enableSystemSounds: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
                         </div>
-                        <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
-                            <div>
-                                <span className="block text-base font-medium text-[var(--text-main)]">Auto-Lock Timeout</span>
-                                <span className="text-xs text-[var(--text-dim)]">Automatically lock the gallery after inactivity.</span>
-                            </div>
-                             <div className="flex items-center gap-4">
-                                <Clock size={20} className="text-[var(--text-dim)]" />
-                                <input type="range" min="60000" max="1800000" step="60000" value={settings.autoLockTimeout} onChange={(e) => onUpdateSettings({...settings, autoLockTimeout: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-primary" />
-                                <span className="text-xs font-mono w-16 text-right text-[var(--text-main)]">{Math.floor(settings.autoLockTimeout / 60000)} min</span>
-                             </div>
-                        </div>
                         
-                        <div className="pt-8 border-t border-white/10 space-y-4">
-                            <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2 mb-2"><Lock size={16} /> Security</label>
-                            
-                            <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between">
-                                <div>
-                                    <span className="block text-base font-medium text-[var(--text-main)]">Require Password</span>
-                                    <span className="text-xs text-[var(--text-dim)]">Enable password protection on startup.</span>
-                                </div>
-                                <input type="checkbox" checked={settings.enablePassword} onChange={(e) => onUpdateSettings({...settings, enablePassword: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
-                            </div>
-
-                             <div className="flex gap-4">
-                                <input type="password" placeholder="New Password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-primary outline-none" />
-                                <button onClick={handlePasswordChange} className="bg-primary hover:bg-primary/80 text-white px-6 py-3 rounded-xl font-bold text-sm transition">Update Password</button>
-                             </div>
-                        </div>
                     </div>
                  </div>
             )}

@@ -1,5 +1,5 @@
 {
   "name": "ComfyGallery 2",
-  "description": "A standalone gallery application designed for ComfyUI workflows, featuring PNG metadata inspection.",
+  "description": "A lightweight local-first ComfyUI media gallery with image, video, and workflow inspection.",
   "requestFramePermissions": []
 }

@@ -1,7 +1,7 @@
 {
   "name": "comfygallery-2",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.7",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -12,10 +12,10 @@
     "build:web": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "privacy:check": "node scripts/check-privacy.mjs"
   },
   "dependencies": {
-    "@google/genai": "^1.39.0",
     "@tauri-apps/api": "^2.13.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.90.0",
