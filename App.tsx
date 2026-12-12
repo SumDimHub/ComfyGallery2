@@ -55,7 +55,7 @@ const ExplorerRow = React.memo(({
     return (
         <div 
             className={`
-                group flex items-center px-4 py-2 border-b border-white/5 transition-all cursor-pointer relative overflow-hidden
+                gallery-list-row group flex items-center px-4 py-2 border-b border-white/5 transition-colors duration-150 cursor-pointer relative overflow-hidden
                 ${isSelected ? 'bg-primary/20 hover:bg-primary/30' : 'hover:bg-white/5'}
                 ${isActive ? 'bg-white/5' : ''}
             `}
@@ -180,7 +180,7 @@ const ImageCard = React.memo(({
             onContextMenu={onContextMenu}
             onClick={onClick}
             className={`
-                relative border transition-all duration-300 group cursor-pointer inline-block w-full mb-4 break-inside-avoid
+                gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full mb-4 break-inside-avoid
                 ${layout === 'compact' ? 'rounded-md' : 'rounded-[1rem]'}
                 ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
@@ -314,7 +314,7 @@ const ShutdownScreen = () => {
                     ))}
                 </div>
             </div>
-            <div className="absolute bottom-8 text-[9px] text-gray-700 tracking-widest uppercase">ComfyGallery System v3.0</div>
+            <div className="absolute bottom-8 text-[9px] text-gray-700 tracking-widest uppercase">COMFYGALLERY 2 · SESSION MODE</div>
         </div>
     );
 };
