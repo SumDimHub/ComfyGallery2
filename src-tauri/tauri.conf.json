@@ -30,6 +30,9 @@
       "msi",
       "nsis"
     ],
-    "createUpdaterArtifacts": false
+    "createUpdaterArtifacts": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
   }
 }
