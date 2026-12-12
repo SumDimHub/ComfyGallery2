@@ -13,7 +13,6 @@ A fast, local-first desktop gallery for browsing images, videos, and embedded Co
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![Rust](https://img.shields.io/badge/Rust-Tauri%202-DEA584?logo=rust)
-![License](https://img.shields.io/badge/License-MIT-green)
 
 </div>
 
