@@ -335,6 +335,8 @@ type ViewType = 'folder' | 'favorites' | 'playlist';
 
 export const App: React.FC = () => {
   // --- Global State ---
+  // Keep preferences in memory only; do not write them to browser storage.
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
 
   const [isShutdown, setIsShutdown] = useState(false);
