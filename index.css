@@ -211,3 +211,7 @@ button:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:fo
 .hover-glow { transition:border-color .14s ease,background-color .14s ease; } .hover-glow:hover { transform:none; }
 img,video { user-select:none;-webkit-user-drag:none; }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
+
+/* Keep off-screen gallery cards out of the active paint/layout workload. */
+.gallery-media-card { content-visibility: auto; contain-intrinsic-size: 420px; }
+.gallery-list-row { content-visibility: auto; contain-intrinsic-size: 56px; }
