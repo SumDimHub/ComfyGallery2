@@ -196,3 +196,18 @@ body.theme-minimal .glass-panel {
 }
 
 @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+/* ComfyGallery 2.0 — refined, low-overhead interface */
+:root { --bg-main:#080b14; --bg-panel:16,22,36; --bg-card:12,17,29; --accent:#38bdf8; --accent-bg:linear-gradient(135deg,#22d3ee 0%,#6366f1 58%,#a855f7 100%); --accent-glow:rgba(56,189,248,.22); --border-color:rgba(148,163,184,.14); --glass-blur:12px; --radius:1.1rem; --text-shadow:none; }
+body { background-color:var(--bg-main); background-image:radial-gradient(ellipse at 50% -25%,rgba(37,99,235,.12),transparent 58%); background-attachment:scroll; text-shadow:none; }
+body.theme-ios18,body.theme-macos,body.theme-windows11 { --glass-blur:14px; }
+.glass-panel { background-color:rgba(var(--bg-panel),.88); -webkit-backdrop-filter:blur(var(--glass-blur)); backdrop-filter:blur(var(--glass-blur)); border-color:var(--border-color); border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,.12); transition:background-color .16s ease,border-color .16s ease; }
+.custom-scrollbar { scrollbar-gutter:stable; overscroll-behavior:contain; }
+::-webkit-scrollbar { width:6px;height:6px; } ::-webkit-scrollbar-thumb { background:rgba(148,163,184,.24);border-radius:99px; } ::-webkit-scrollbar-thumb:hover { background:rgba(148,163,184,.42); }
+button,[role="button"],input,select { -webkit-tap-highlight-color:transparent; }
+button:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
+.context-menu { backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(15,20,32,.98); }
+.context-menu-item { transition:background-color .12s ease,color .12s ease; } .context-menu-item:hover { transform:none; }
+.hover-glow { transition:border-color .14s ease,background-color .14s ease; } .hover-glow:hover { transform:none; }
+img,video { user-select:none;-webkit-user-drag:none; }
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
