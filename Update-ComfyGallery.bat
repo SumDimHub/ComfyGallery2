@@ -1,23 +1,14 @@
 @echo off
-setlocal EnableDelayedExpansion
-title ComfyGallery 2 - Update
-set "REPO=DimmSum88/ComfyGallery2"
-set "DOWNLOAD_DIR=%TEMP%\ComfyGallery2-Update"
-where gh >nul 2>&1
-if errorlevel 1 goto browser
-gh auth status >nul 2>&1
-if errorlevel 1 goto browser
-if not exist "%DOWNLOAD_DIR%" mkdir "%DOWNLOAD_DIR%"
-gh release download --repo "%REPO%" --pattern "*.msi" --dir "%DOWNLOAD_DIR%" --clobber
-if errorlevel 1 goto browser
-for %%F in ("%DOWNLOAD_DIR%\*.msi") do (
-  if exist "%%~fF" (
-    start /wait msiexec.exe /i "%%~fF"
-    exit /b !errorlevel!
-  )
-)
-:browser
-start "" "https://github.com/%REPO%/releases"
+setlocal
+title ComfyGallery 2 - Installer / Updater
 echo.
-echo GitHub Releases opened. Sign in, download the latest MSI, and run it to update ComfyGallery 2.
-pause
+echo  ComfyGallery 2 - Windows Installer / Updater
+echo  Downloading the latest official release...
+echo.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $r=Invoke-RestMethod -Uri 'https://api.github.com/repos/SumDimHub/ComfyGallery2/releases/latest' -Headers @{'Accept'='application/vnd.github+json';'User-Agent'='ComfyGallery-Installer'}; $a=$r.assets | Where-Object {$_.name -match '\.msi$'} | Select-Object -First 1; if(-not $a){throw 'No Windows installer is available in the latest release yet.'}; $f=Join-Path $env:TEMP $a.name; Invoke-WebRequest -Uri $a.browser_download_url -OutFile $f; Start-Process msiexec.exe -ArgumentList @('/i',$f) -Wait; Remove-Item $f -Force -ErrorAction SilentlyContinue"
+if errorlevel 1 (
+  echo.
+  echo Installation could not continue. See the message above.
+  pause
+)
+endlocal
