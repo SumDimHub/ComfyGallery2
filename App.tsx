@@ -2,12 +2,12 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { 
   LayoutGrid, Upload, Settings, Search, Trash2, CheckSquare, X, Check, Wand2, Loader2,
-  Folder, FolderOpen, Video, SplitSquareHorizontal, Lock, ChevronRight, ChevronDown, 
+  Folder, FolderOpen, Video, SplitSquareHorizontal, ChevronRight, ChevronDown, 
   Shuffle, Archive, Keyboard, Scissors, List, Filter, RefreshCw, ScanEye, MousePointer2, 
   Sparkles, Globe, MapPin, Copy, FileText, Square, Monitor, Smartphone, Tablet, Film, GripVertical,
   PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Heart, Repeat, Plus, Music,
   LogOut, FolderInput, Command, Clock, Cpu, FileJson, Download, Grid, ShieldAlert, Zap,
-  EyeIcon, Power, Database, ImageIcon, Play, Pause, Table, ShieldCheck, Fingerprint, Brain, Aperture
+  EyeIcon, Power, Database, ImageIcon, Play, Pause, Table, Brain, Aperture
 } from './components/Icons';
 import ImageViewer from './components/ImageViewer';
 import SettingsPanel from './components/Settings';
@@ -326,7 +326,11 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => {
       try {
           const saved = localStorage.getItem('comfyGallerySettings');
-          return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+          if (!saved) return DEFAULT_SETTINGS;
+          const parsedSettings = JSON.parse(saved);
+          delete parsedSettings.enablePassword;
+          delete parsedSettings.autoLockTimeout;
+          return { ...DEFAULT_SETTINGS, ...parsedSettings };
       } catch (e) {
           console.warn("Failed to load settings", e);
           return DEFAULT_SETTINGS;
