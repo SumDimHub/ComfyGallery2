@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
-    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
+    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Play, Plus, Video,
     Sun, Moon, Sparkles, Share2, Radio, Info
 } from './Icons';
 import { AppSettings, Theme } from '../types';
