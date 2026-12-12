@@ -31,6 +31,8 @@ ComfyGallery brings your ComfyUI output folders into one focused gallery. Browse
 
 **No installer release has been published yet.** When a Windows build is ready, it will appear on the [Releases page](https://github.com/SumDimHub/ComfyGallery2/releases).
 
+After the first installer is published, you can download the MSI directly from Releases or use the [Windows installer helper](Install-ComfyGallery.bat). The helper downloads the latest published MSI and launches the standard Windows Installer. See the [installation and update guide](docs/INSTALLATION.md) for details.
+
 The project currently provides its source code and development instructions below. Please don't treat an unreleased build as a stable release.
 
 ## Privacy and local-first design
