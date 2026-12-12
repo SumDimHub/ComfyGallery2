@@ -333,13 +333,13 @@ export const App: React.FC = () => {
       }
   });
 
-  const [isAuthenticated, setIsAuthenticated] = useState(!settings.enablePassword || !localStorage.getItem('comfyGalleryPassword'));
-  const [passwordInput, setPasswordInput] = useState('');
-  const [authError, setAuthError] = useState(false);
   const [isShutdown, setIsShutdown] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [viewportMode, setViewportMode] = useState<'pc' | 'tablet' | 'mobile'>('pc');
   
+  // Remove the obsolete local-only access key from older installations.
+  useEffect(() => { localStorage.removeItem('comfyGalleryPassword'); }, []);
+
   // Auto-save settings
   useEffect(() => {
       const timer = setTimeout(() => {
@@ -504,26 +504,6 @@ export const App: React.FC = () => {
     }
   }, [viewportMode]);
 
-  // --- Auto Logout Timer ---
-  useEffect(() => {
-      if (!isAuthenticated || !settings.enablePassword) return; 
-      let timer: ReturnType<typeof setTimeout>;
-      const resetTimer = () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => { handleLogOff(); }, settings.autoLockTimeout);
-      };
-      window.addEventListener('mousemove', resetTimer);
-      window.addEventListener('keypress', resetTimer);
-      window.addEventListener('click', resetTimer);
-      resetTimer();
-      return () => {
-          clearTimeout(timer);
-          window.removeEventListener('mousemove', resetTimer);
-          window.removeEventListener('keypress', resetTimer);
-          window.removeEventListener('click', resetTimer);
-      };
-  }, [isAuthenticated, settings.autoLockTimeout, settings.enablePassword]);
-
   // --- Filter Click Outside ---
   useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
@@ -684,13 +664,6 @@ export const App: React.FC = () => {
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => { if (event.target.files) await processFiles(Array.from(event.target.files) as File[]); if (fileInputRef.current) fileInputRef.current.value = ''; if (folderInputRef.current) folderInputRef.current.value = ''; };
-  const handleLogin = (e: React.FormEvent) => { 
-      e.preventDefault(); 
-      const storedPass = localStorage.getItem('comfyGalleryPassword');
-      if (storedPass && passwordInput === storedPass) { handleSound('login'); setIsAuthenticated(true); } 
-      else { handleSound('error'); setAuthError(true); setTimeout(() => setAuthError(false), 500); } 
-  };
-  const handleLogOff = () => { handleSound('logout'); setIsAuthenticated(false); setPasswordInput(''); };
   const handleShutdown = () => { handleSound('logout'); setIsShutdown(true); };
 
   const getContainerClass = () => {
@@ -864,158 +837,6 @@ export const App: React.FC = () => {
   }, [filteredImages, activeFullscreenImage, selectedImageIds]);
 
   if (isShutdown) return <ShutdownScreen />;
-
-  // Auth Screen logic
-  if (!isAuthenticated) return (
-      <div className="h-screen flex items-center justify-center bg-[#050505] relative overflow-hidden font-sans select-none w-full">
-          {/* Animated Background */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,_#1a1a1a_0%,_#000000_100%)] z-0"></div>
-          <div className="absolute inset-0 z-0 opacity-30" style={{backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px)', backgroundSize: '30px 30px'}}></div>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.4 }}
-            transition={{ duration: 2, repeat: Infinity, repeatType: "reverse" }}
-            className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-purple-900/20 rounded-full blur-[120px]"
-          />
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.3 }}
-            transition={{ duration: 3, repeat: Infinity, repeatType: "reverse", delay: 1 }}
-            className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-blue-900/20 rounded-full blur-[120px]"
-          />
-          
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="z-20 flex flex-col items-center w-full max-w-md space-y-8 my-auto p-6"
-          >
-                <div className={`relative z-10 w-full bg-black/40 backdrop-blur-2xl rounded-[2rem] border border-white/10 shadow-2xl flex flex-col overflow-hidden ${authError ? 'animate-shake ring-2 ring-red-500/50' : 'ring-1 ring-white/5'}`}>
-                    {/* Decorative Top Highlight */}
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                    
-                    <div className="p-10 pb-6 flex flex-col items-center justify-center relative">
-                        <motion.div 
-                            initial={{ scale: 0, rotate: -180 }}
-                            animate={{ scale: 1, rotate: 0 }}
-                            transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
-                            className="w-28 h-28 mb-6 relative flex items-center justify-center"
-                        >
-                            {/* Outer Rotating Ring */}
-                            <motion.div 
-                                animate={{ rotate: 360 }}
-                                transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                                className="absolute inset-0 rounded-full border border-dashed border-white/20"
-                            />
-                            
-                            {/* Main Icon Container */}
-                            <div className="absolute inset-2 bg-gradient-to-br from-primary/20 to-purple-600/20 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(var(--primary-rgb),0.3)] border border-white/10 group overflow-hidden backdrop-blur-sm">
-                                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                                
-                                {/* Central Gallery Icon */}
-                                <LayoutGrid className="text-primary group-hover:scale-110 transition-transform duration-500 drop-shadow-[0_0_15px_rgba(var(--primary-rgb),0.6)] relative z-10" size={48} strokeWidth={1.5} />
-                                
-                                {/* Background Glow Animation */}
-                                <motion.div
-                                    animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.6, 0.3] }}
-                                    transition={{ duration: 3, repeat: Infinity }}
-                                    className="absolute inset-0 bg-primary/10 blur-xl z-0"
-                                />
-                            </div>
-
-                            {/* Floating Badge (Gallery/Image) */}
-                            <motion.div 
-                                initial={{ scale: 0, x: 20, y: -20 }}
-                                animate={{ scale: 1, x: 0, y: 0 }}
-                                transition={{ delay: 0.5, type: "spring", stiffness: 300, damping: 15 }}
-                                className="absolute -top-1 -right-1 bg-black/60 backdrop-blur-md border border-white/10 p-2 rounded-full shadow-lg z-20"
-                            >
-                                <ImageIcon size={16} className="text-white" />
-                            </motion.div>
-
-                            {/* Floating Badge (Magic/Generative) */}
-                            <motion.div 
-                                initial={{ scale: 0, x: -20, y: 20 }}
-                                animate={{ scale: 1, x: 0, y: 0 }}
-                                transition={{ delay: 0.6, type: "spring", stiffness: 300, damping: 15 }}
-                                className="absolute -bottom-1 -left-1 bg-black/60 backdrop-blur-md border border-white/10 p-2 rounded-full shadow-lg z-20"
-                            >
-                                <Sparkles size={16} className="text-yellow-400 animate-pulse" />
-                            </motion.div>
-                        </motion.div>
-
-                        <motion.h1 
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
-                            className="text-4xl font-bold text-white mb-2 tracking-tight text-center bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60"
-                        >
-                            ComfyGallery
-                        </motion.h1>
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.4 }}
-                            className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5"
-                        >
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
-                            <span className="text-[10px] text-gray-400 uppercase tracking-widest font-medium">AI Generation Vault</span>
-                        </motion.div>
-                    </div>
-
-                    <div className="p-10 pt-2">
-                        <form onSubmit={handleLogin} className="w-full space-y-5">
-                            <motion.div
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.5 }}
-                            >
-                                <div className="relative group">
-                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Lock size={18} className="text-gray-500 group-focus-within:text-primary transition-colors" />
-                                    </div>
-                                    <input 
-                                        type="password" 
-                                        autoFocus 
-                                        value={passwordInput} 
-                                        onChange={(e) => setPasswordInput(e.target.value)} 
-                                        placeholder="Enter Access Key" 
-                                        className="w-full bg-white/5 border border-white/10 text-white pl-12 pr-4 py-4 rounded-xl focus:border-primary/50 focus:bg-white/10 focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder-gray-600 text-sm font-medium tracking-wide" 
-                                    />
-                                </div>
-                            </motion.div>
-                            
-                            <motion.button 
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.6 }}
-                                type="submit" 
-                                className="w-full bg-white text-black font-bold py-4 rounded-xl hover:bg-gray-100 active:scale-[0.98] transition-all shadow-lg hover:shadow-white/20 text-sm uppercase tracking-wide flex items-center justify-center gap-3 group relative overflow-hidden"
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
-                                <Fingerprint size={20} className="text-black/70 group-hover:text-black transition-colors" />
-                                <span>Unlock Vault</span>
-                                <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform ml-1" />
-                            </motion.button>
-                        </form>
-                    </div>
-                </div>
-                
-                <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.4 }}
-                    transition={{ delay: 0.8 }}
-                    className="flex flex-col items-center gap-2"
-                >
-                    <div className="flex items-center gap-4 text-[10px] text-gray-600 font-mono tracking-tight uppercase">
-                        <span className="flex items-center gap-1"><Cpu size={10}/> System Ready</span>
-                        <span className="w-px h-3 bg-gray-800"></span>
-                        <span className="flex items-center gap-1"><ShieldCheck size={10}/> Encrypted</span>
-                    </div>
-                </motion.div>
-          </motion.div>
-      </div>
-  );
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/50 overflow-hidden">
@@ -1193,9 +1014,7 @@ export const App: React.FC = () => {
                         
                         <div className="w-px h-6 bg-white/10 mx-1 hidden sm:block"></div>
                         
-                        <button onClick={handleLogOff} className="p-2.5 rounded-xl text-yellow-400 hover:bg-yellow-500/10 hover:text-yellow-300 transition border border-transparent hover:border-yellow-500/20 group hover-glow shrink-0" title="Log Off">
-                            <LogOut size={20} className="group-hover:scale-110 transition-transform" />
-                        </button>
+                        
                         <button onClick={handleShutdown} className="p-2.5 rounded-xl text-red-500 hover:bg-red-500/10 hover:text-red-400 transition border border-transparent hover:border-red-500/20 group hover-glow shrink-0" title="Shutdown">
                             <Power size={20} className="group-hover:scale-110 transition-transform" />
                         </button>

@@ -15,7 +15,6 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@google/genai": "^1.39.0",
     "@tauri-apps/api": "^2.13.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.90.0",

@@ -101,10 +101,6 @@ export interface AppSettings {
   
   // Library Management
   excludedPaths: string[]; // New: Folders to hide
-  
-  // Security
-  autoLockTimeout: number; // in milliseconds
-  enablePassword: boolean; // New: Optional password protection
 }
 
 export interface ContextMenuState {
@@ -148,7 +144,4 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hardwareAcceleration: true,
   
   excludedPaths: [],
-  
-  autoLockTimeout: 300000, // 5 minutes default
-  enablePassword: true // Default on
 };
