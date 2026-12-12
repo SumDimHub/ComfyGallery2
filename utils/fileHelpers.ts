@@ -251,7 +251,8 @@ export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> =
   if (!signature.every((value, index) => bytes[index] === value)) return metadata;
   const view = new DataView(buffer);
   const decoder = new TextDecoder('utf-8');
-  const MAX_METADATA_CHUNK = 64 * 1024 * 1024;
+  const MAX_METADATA_CHUNK = 16 * 1024 * 1024;
+  const MAX_DECOMPRESSED_METADATA_BYTES = 16 * 1024 * 1024;
   let offset = 8;
   const decodeJson = (keyword: string, text: string) => {
     if (keyword !== 'prompt' && keyword !== 'workflow') return;
@@ -266,7 +267,30 @@ export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> =
     try {
       const raw = compressed.buffer.slice(compressed.byteOffset, compressed.byteOffset + compressed.byteLength) as ArrayBuffer;
       const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'));
-      return decoder.decode(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_DECOMPRESSED_METADATA_BYTES) {
+            await reader.cancel();
+            return null;
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const output = new Uint8Array(totalBytes);
+      let outputOffset = 0;
+      for (const chunk of chunks) {
+        output.set(chunk, outputOffset);
+        outputOffset += chunk.byteLength;
+      }
+      return decoder.decode(output);
     } catch { return null; }
   };
   while (offset + 12 <= buffer.byteLength) {

@@ -15,7 +15,11 @@ jobs:
           node-version: "22.12"
       - uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-fund
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+      - name: Check privacy and CSP guard
+        run: npm run privacy:check
       - name: Typecheck
         run: npm run typecheck
       - name: Build frontend

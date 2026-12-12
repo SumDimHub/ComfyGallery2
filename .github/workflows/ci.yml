@@ -4,9 +4,11 @@ concurrency:
   cancel-in-progress: true
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "security/**"]
   pull_request:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   web:
     runs-on: windows-latest
@@ -14,7 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "22.12" }
-      - run: npm install --no-audit --no-fund
+      - run: npm install --no-fund
+      - run: npm audit --audit-level=high
+      - run: npm run privacy:check
       - run: npm run typecheck
       - run: npm run build
   rust:
@@ -23,3 +27,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit --file src-tauri/Cargo.lock
