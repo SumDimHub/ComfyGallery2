@@ -13,15 +13,15 @@ The Windows installer is not available until a versioned build is published. Che
 
 You do not need Node.js, Rust, Git, or a terminal to use the installed application.
 
-You can also download [Install-ComfyGallery.bat](../Install-ComfyGallery.bat) from the repository and double-click it. It downloads the latest published MSI and starts Windows Installer. It requires an internet connection.
+You can also download [Install-ComfyGallery.bat](../Install-ComfyGallery.bat) from the repository and double-click it. It downloads the latest published MSI, checks the file size and SHA-256 digest against GitHub's release metadata, and only then starts Windows Installer. If GitHub does not provide a digest or the downloaded file does not match, the helper stops without running the installer. It requires an internet connection.
 
 ## Update an existing installation
 
 Download the latest MSI from the [Releases page](https://github.com/SumDimHub/ComfyGallery2/releases/latest) and run it. Windows Installer updates the existing installation.
 
-Alternatively, download [Update-ComfyGallery.bat](../Update-ComfyGallery.bat) and double-click it. The helper downloads the latest MSI from this repository and opens the standard Windows installer. It requires an internet connection and may show the normal Windows administrator prompt.
+Alternatively, download [Update-ComfyGallery.bat](../Update-ComfyGallery.bat) and double-click it. The helper downloads the latest MSI from this repository, verifies its SHA-256 digest against GitHub's release metadata, and opens the standard Windows installer only after verification succeeds. It requires an internet connection and may show the normal Windows administrator prompt.
 
-Only use installer helpers obtained from this official repository.
+Only use installer helpers obtained from this official repository. The SHA-256 check detects corrupted or substituted downloads relative to GitHub's published asset metadata; it is an integrity check, not an Authenticode publisher signature. Windows code-signing verification will require a publisher certificate before the project can claim publisher identity verification.
 
 ## Developer setup
 
