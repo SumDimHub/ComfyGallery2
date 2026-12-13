@@ -5,7 +5,8 @@ import { createRequire } from 'node:module';
 import { deflateSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
-const ts = require('typescript');
+const typescript = require('typescript');
+const ts = typescript.default ?? typescript;
 const source = await readFile(new URL('../utils/fileHelpers.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
