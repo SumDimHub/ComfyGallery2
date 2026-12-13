@@ -38,6 +38,9 @@ const config = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.
 const csp = config.app?.security?.csp ?? '';
 const connect = csp.match(/connect-src ([^;]+)/)?.[1] ?? '';
 if (!connect) failures.push('tauri.conf.json: missing restrictive connect-src CSP');
+for (const directive of ["object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
+  if (!csp.split(';').some((part) => part.trim() === directive)) failures.push(`tauri.conf.json: missing CSP directive ${directive}`);
+}
 if (/https?:\/\/(?!localhost(?::\d+)?\b|ipc\.localhost\b|asset\.localhost\b)[^\s;]+/i.test(connect)) {
   failures.push(`tauri.conf.json: remote connect-src origin found: ${connect}`);
 }
