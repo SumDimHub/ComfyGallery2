@@ -12,7 +12,7 @@ import {
 import ImageViewer from './components/ImageViewer';
 import SettingsPanel from './components/Settings';
 import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode, Playlist, FilterState, ContextMenuState } from './types';
-import { extractComfyMetadata, readFileAsBase64, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
+import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { motion, AnimatePresence } from 'motion/react';
@@ -622,7 +622,8 @@ export const App: React.FC = () => {
   };
 
   const processFiles = async (files: File[]) => {
-    // Bound concurrent reads/parsing to avoid transient memory spikes on large imports.
+    // Keep concurrent reads bounded; JSON metadata is capped before reading it into memory.
+    const MAX_JSON_IMPORT_BYTES = 16 * 1024 * 1024;
     const newImages = new Array<GalleryImage>(files.length);
     let nextIndex = 0;
     const worker = async () => {
@@ -633,15 +634,25 @@ export const App: React.FC = () => {
         try {
           if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
             let metadata: any = {};
-            try {
-              const json = JSON.parse(await file.text());
-              if (json?.nodes && Array.isArray(json.nodes)) metadata.workflow = json;
-              else metadata.prompt = json;
-            } catch (error) { console.warn(`Skipping invalid workflow JSON: ${file.name}`, error); }
+            if (file.size <= MAX_JSON_IMPORT_BYTES) {
+              try {
+                const json = JSON.parse(await file.text());
+                if (json?.nodes && Array.isArray(json.nodes)) metadata.workflow = json;
+                else metadata.prompt = json;
+              } catch (error) { console.warn(`Skipping invalid workflow JSON: ${file.name}`, error); }
+            } else {
+              console.warn(`Skipping metadata parsing for oversized JSON file: ${file.name}`);
+            }
             newImages[index] = { id: uuidv4(), file, url: '', name: file.name, type: 'json', path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
             continue;
           }
-          const type = isVideo(file) ? 'video' : 'image';
+
+          const type = isVideo(file) ? 'video' : isImage(file) ? 'image' : null;
+          if (!type) {
+            console.warn(`Skipping unsupported file type: ${file.name}`);
+            continue;
+          }
+
           let metadata;
           if (type === 'image') {
             try { metadata = await extractComfyMetadata(file); }
@@ -1453,8 +1464,8 @@ export const App: React.FC = () => {
             )}
             </AnimatePresence>
 
-            <input type="file" multiple ref={fileInputRef} className="hidden" onChange={handleFileUpload} accept="image/*,video/*,application/json,.json" />
-            <input type="file" ref={folderInputRef} className="hidden" onChange={handleFileUpload} {...{webkitdirectory: "", directory: ""} as any} />
+            <input type="file" multiple ref={fileInputRef} className="hidden" onChange={handleFileUpload} accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.json,application/json" />
+            <input type="file" ref={folderInputRef} className="hidden" onChange={handleFileUpload} accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.json,application/json" {...{webkitdirectory: "", directory: ""} as any} />
         </div>
     </div>
   );
