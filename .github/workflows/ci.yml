@@ -26,6 +26,7 @@ jobs:
       - run: npm install --no-fund
       - run: npm audit --audit-level=high
       - run: npm run privacy:check
+      - run: npm run test:security
       - run: npm run typecheck
       - run: npm run build
   rust:
