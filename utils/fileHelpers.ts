@@ -8,7 +8,7 @@ const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'a
 const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg']);
 
 export const isImage = (file: File) => IMAGE_EXTENSIONS.has(getFileExtension(file));
-export const isVideo = (file: File) => file.type.startsWith('video/') || VIDEO_EXTENSIONS.has(getFileExtension(file));
+export const isVideo = (file: File) => VIDEO_EXTENSIONS.has(getFileExtension(file));
 
 export const readFileAsBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
