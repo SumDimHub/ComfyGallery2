@@ -80,12 +80,50 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
 
 
   const handleBackgroundUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files[0]) {
-          try {
-              const base64 = await readFileAsBase64(e.target.files[0]);
-              const dataUrl = `data:${e.target.files[0].type};base64,${base64}`;
-              onUpdateSettings({...settings, customBackgroundImage: dataUrl});
-          } catch (err) { alert("Failed to load image"); }
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const mimeByExtension: Record<string, string> = {
+          png: 'image/png',
+          jpg: 'image/jpeg',
+          jpeg: 'image/jpeg',
+          webp: 'image/webp',
+          gif: 'image/gif',
+          bmp: 'image/bmp',
+          avif: 'image/avif'
+      };
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const mimeType = mimeByExtension[extension];
+      const MAX_BACKGROUND_BYTES = 10 * 1024 * 1024;
+      const MAX_BACKGROUND_DIMENSION = 8192;
+      const MAX_BACKGROUND_PIXELS = 40_000_000;
+
+      try {
+          if (!mimeType || (file.type && file.type !== mimeType)) {
+              throw new Error('Choose a PNG, JPEG, WebP, GIF, BMP, or AVIF image.');
+          }
+          if (file.size === 0 || file.size > MAX_BACKGROUND_BYTES) {
+              throw new Error('Background images must be 10 MB or smaller.');
+          }
+
+          // Decode before encoding so malformed files and oversized image dimensions are rejected.
+          const bitmap = await createImageBitmap(file);
+          const validDimensions = bitmap.width > 0 && bitmap.height > 0
+              && bitmap.width <= MAX_BACKGROUND_DIMENSION
+              && bitmap.height <= MAX_BACKGROUND_DIMENSION
+              && bitmap.width * bitmap.height <= MAX_BACKGROUND_PIXELS;
+          bitmap.close();
+          if (!validDimensions) {
+              throw new Error('Background images must be no larger than 8192 px per side or 40 megapixels.');
+          }
+
+          const base64 = await readFileAsBase64(file);
+          const dataUrl = `data:${mimeType};base64,${base64}`;
+          onUpdateSettings({...settings, customBackgroundImage: dataUrl});
+      } catch (err) {
+          alert(err instanceof Error ? err.message : 'Failed to load image');
+      } finally {
+          e.target.value = '';
       }
   };
 
