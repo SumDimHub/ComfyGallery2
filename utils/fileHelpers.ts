@@ -2,7 +2,13 @@
 import { ComfyMetadata, FolderNode, GalleryImage } from '../types';
 import JSZip from 'jszip';
 
-export const isVideo = (file: File) => file.type.startsWith('video/');
+const getFileExtension = (file: File) => file.name.split('.').pop()?.toLowerCase() ?? '';
+
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif']);
+const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg']);
+
+export const isImage = (file: File) => IMAGE_EXTENSIONS.has(getFileExtension(file));
+export const isVideo = (file: File) => file.type.startsWith('video/') || VIDEO_EXTENSIONS.has(getFileExtension(file));
 
 export const readFileAsBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -242,18 +248,22 @@ export const parseComfyMetadata = (input: any) => {
 };
 
 export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> => {
-  if (file.type !== 'image/png' && !file.name.toLowerCase().endsWith('.png')) return {};
-  const buffer = await file.arrayBuffer();
+  if (!isImage(file) || getFileExtension(file) !== 'png') return {};
   const metadata: ComfyMetadata = {};
-  if (buffer.byteLength < 8) return metadata;
-  const bytes = new Uint8Array(buffer);
-  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (!signature.every((value, index) => bytes[index] === value)) return metadata;
-  const view = new DataView(buffer);
+  if (file.size < 8) return metadata;
+
+  // Read only PNG headers and metadata chunks. Avoid copying the entire image into memory.
+  const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const expectedSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!expectedSignature.every((value, index) => signature[index] === value)) return metadata;
+
   const decoder = new TextDecoder('utf-8');
   const MAX_METADATA_CHUNK = 16 * 1024 * 1024;
+  const MAX_TOTAL_METADATA_BYTES = 16 * 1024 * 1024;
   const MAX_DECOMPRESSED_METADATA_BYTES = 16 * 1024 * 1024;
+  let totalMetadataBytes = 0;
   let offset = 8;
+
   const decodeJson = (keyword: string, text: string) => {
     if (keyword !== 'prompt' && keyword !== 'workflow') return;
     try {
@@ -262,6 +272,7 @@ export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> =
       else metadata.workflow = parsed;
     } catch { /* Ignore malformed metadata without failing the import. */ }
   };
+
   const decompress = async (compressed: Uint8Array): Promise<string | null> => {
     if (typeof DecompressionStream === 'undefined') return null;
     try {
@@ -293,19 +304,26 @@ export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> =
       return decoder.decode(output);
     } catch { return null; }
   };
-  while (offset + 12 <= buffer.byteLength) {
-    const length = view.getUint32(offset);
+
+  while (offset + 12 <= file.size) {
+    const header = new Uint8Array(await file.slice(offset, offset + 8).arrayBuffer());
+    const length = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(0);
     const chunkEnd = offset + 12 + length;
-    if (length > MAX_METADATA_CHUNK || chunkEnd > buffer.byteLength) break;
-    const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
-    const chunk = bytes.subarray(offset + 8, offset + 8 + length);
+    if (length > MAX_METADATA_CHUNK || chunkEnd > file.size) break;
+
+    const type = String.fromCharCode(header[4], header[5], header[6], header[7]);
     if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') {
+      totalMetadataBytes += length;
+      if (totalMetadataBytes > MAX_TOTAL_METADATA_BYTES) break;
+
+      const chunk = new Uint8Array(await file.slice(offset + 8, offset + 8 + length).arrayBuffer());
       const keywordEnd = chunk.indexOf(0);
       if (keywordEnd > 0) {
         const keyword = decoder.decode(chunk.subarray(0, keywordEnd));
         let text: string | null = null;
-        if (type === 'tEXt') text = decoder.decode(chunk.subarray(keywordEnd + 1));
-        else if (type === 'zTXt' && keywordEnd + 2 <= chunk.length && chunk[keywordEnd + 1] === 0) {
+        if (type === 'tEXt') {
+          text = decoder.decode(chunk.subarray(keywordEnd + 1));
+        } else if (type === 'zTXt' && keywordEnd + 2 <= chunk.length && chunk[keywordEnd + 1] === 0) {
           text = await decompress(chunk.subarray(keywordEnd + 2));
         } else if (type === 'iTXt' && keywordEnd + 3 <= chunk.length) {
           const compressionFlag = chunk[keywordEnd + 1];
@@ -325,6 +343,7 @@ export const extractComfyMetadata = async (file: File): Promise<ComfyMetadata> =
         if (text !== null) decodeJson(keyword, text);
       }
     }
+
     offset = chunkEnd;
     if (type === 'IEND') break;
   }
