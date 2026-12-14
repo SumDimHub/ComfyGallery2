@@ -181,6 +181,26 @@ const getNodeValue = (node: any, keys: string[], widgetIndex?: number): any => {
     return widgetIndex === undefined ? null : getWidget(node, widgetIndex);
 };
 
+// Resolve width/height links in API prompt graphs (e.g. EmptyFlux2LatentImage -> PrimitiveInt).
+const findLinkedResolution = (input: any): string | null => {
+    const entries = Object.entries(input).filter((entry): entry is [string, any] =>
+        !!entry[1] && typeof entry[1] === 'object' && !Array.isArray(entry[1]));
+    const byId = new Map(entries);
+    const latent = entries.find(([, node]) =>
+        String(node?.class_type || node?.type || '').toLowerCase().includes('latentimage'))?.[1];
+    if (!latent?.inputs) return null;
+    const resolveDimension = (value: any): number | null => {
+        if (typeof value === 'number' && Number.isFinite(value)) return value;
+        if (!Array.isArray(value) || value.length < 1) return null;
+        const source = byId.get(String(value[0]));
+        const raw = source?.inputs?.value ?? source?.inputs?.width ?? source?.inputs?.height;
+        return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+    };
+    const width = resolveDimension(latent.inputs.width);
+    const height = resolveDimension(latent.inputs.height);
+    return width && height ? `${width}x${height}` : null;
+};
+
 // Shared parser supports classic KSampler workflows and ComfyUI's modular sampler nodes.
 export const parseComfyMetadata = (input: any) => {
     if (!input || typeof input !== 'object') return null;
@@ -197,7 +217,7 @@ export const parseComfyMetadata = (input: any) => {
         if (foundModel) details.model = foundModel;
         const foundClip = findClipFilename(nodes);
         if (foundClip) details.clip = foundClip;
-        const foundRes = findResolution(nodes);
+        const foundRes = findResolution(nodes) || findLinkedResolution(input);
         if (foundRes) details.resolution = foundRes;
 
         const classicSampler = nodes.find(node => {
