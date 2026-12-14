@@ -1,10 +1,10 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Lock, Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
     Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
-    Sun, Moon, Sparkles, Share2, Radio, Info
+    Sun, Moon, Sparkles, Info
 } from './Icons';
 import { AppSettings, Theme } from '../types';
 import { readFileAsBase64 } from '../utils/fileHelpers';
@@ -61,7 +61,6 @@ const SHORTCUTS = [
 const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings, onRefreshLibrary }) => {
   const [activeSection, setActiveSection] = useState('general');
   const [excludeInput, setExcludeInput] = useState('');
-  const folderInputRef = useRef<HTMLInputElement>(null);
 
   // System Theme Detection
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(
@@ -143,16 +142,6 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
 
   const handleRemoveExcludedPath = (path: string) => {
       onUpdateSettings({...settings, excludedPaths: settings.excludedPaths.filter(p => p !== path)});
-  };
-
-  const handleLinkFolder = (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files.length > 0) {
-          const path = e.target.files[0].webkitRelativePath.split('/')[0];
-          if (path) {
-              onUpdateSettings({...settings, defaultOutputFolder: path});
-              alert(`Linked folder: ${path}`);
-          }
-      }
   };
 
   return (
@@ -373,18 +362,6 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                     
                     <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
                         <div>
-                            <span className="block text-base font-medium text-[var(--text-main)]">Output Folder</span>
-                            <span className="text-xs text-[var(--text-dim)]">Select the default folder to load images from.</span>
-                        </div>
-                        <div className="flex gap-3">
-                            <input type="text" readOnly value={settings.defaultOutputFolder || "No folder linked"} className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-[var(--text-dim)] font-mono" />
-                            <button onClick={() => folderInputRef.current?.click()} className="px-6 py-3 bg-primary hover:brightness-110 text-white rounded-xl font-bold text-sm transition shadow-lg">Link Folder</button>
-                            <input type="file" ref={folderInputRef} className="hidden" onChange={handleLinkFolder} {...{webkitdirectory: "", directory: ""} as any} />
-                        </div>
-                    </div>
-
-                    <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
-                        <div>
                             <span className="block text-base font-medium text-[var(--text-main)]">Excluded Folders</span>
                             <span className="text-xs text-[var(--text-dim)]">Files in these folders will be hidden from the gallery.</span>
                         </div>
@@ -408,53 +385,9 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
             {activeSection === 'network' && (
                 <div className="space-y-8 max-w-3xl mx-auto">
                     <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Network size={16} /> Remote Access</label>
-                    <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <span className="block text-base font-medium text-[var(--text-main)] flex items-center gap-2"><Share2 size={18} className="text-green-400"/> Tailscale Share</span>
-                                <span className="text-xs text-[var(--text-dim)]">Expose gallery via Tailscale network for remote viewing.</span>
-                            </div>
-                            <input type="checkbox" checked={settings.tailscaleShare} onChange={(e) => onUpdateSettings({...settings, tailscaleShare: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
-                        </div>
-                        
-                        {settings.tailscaleShare && (
-                            <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
-                                <div className="p-4 bg-black/30 rounded-xl border border-white/10">
-                                    <div className="flex items-center gap-3 text-sm text-gray-300">
-                                        <Radio size={16} className="text-green-500 animate-pulse" />
-                                        <span>Listening on Tailscale interface...</span>
-                                    </div>
-                                </div>
-
-                                <div className="p-5 bg-blue-500/5 border border-blue-500/10 rounded-2xl space-y-3">
-                                    <h4 className="text-sm font-bold text-blue-200 flex items-center gap-2"><Info size={16}/> Setup Guide for iOS & MacOS</h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">1. Host (This PC)</span>
-                                            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-                                                Ensure the <strong>Tailscale</strong> app is installed and running. This creates a secure private network between your devices.
-                                            </p>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">2. Client (iPhone/Mac)</span>
-                                            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-                                                Install Tailscale from the App Store. Log in to the <strong>same account</strong> as the host.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="pt-2 border-t border-blue-500/10 mt-2">
-                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">3. Connect</span>
-                                        <p className="text-xs text-[var(--text-dim)] mt-1">
-                                            Open Safari on your device and navigate to your host's Tailscale IP address:
-                                        </p>
-                                        <div className="mt-2 p-2 bg-black/40 rounded-lg border border-white/5 flex items-center justify-between group cursor-pointer hover:border-blue-500/30 transition">
-                                            <code className="text-xs font-mono text-blue-300">http://100.x.y.z:1420</code>
-                                            <span className="text-[10px] text-gray-600 group-hover:text-blue-400 uppercase font-bold tracking-wider">Copy IP from Tailscale App</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                    <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 space-y-2">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-amber-200"><Info size={16} /> Remote access is not enabled in this build</div>
+                        <p className="text-xs leading-relaxed text-[var(--text-dim)]">ComfyGallery does not start a network listener or expose the gallery over Tailscale. This section will return when remote access has a real, permission-scoped implementation.</p>
                     </div>
                 </div>
             )}
@@ -465,10 +398,10 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                     <div className="space-y-4">
                         <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between group">
                             <div className="flex-1 pr-4">
-                                <span className="block text-base font-medium text-[var(--text-main)] group-hover:text-primary transition flex items-center gap-2"><Layers size={18} className="text-blue-400"/> Virtual Scrolling</span>
-                                <span className="text-xs text-[var(--text-dim)] block mt-1">Crucial for large libraries (&gt;1000 images). Reduces DOM load.</span>
+                                <span className="block text-base font-medium text-[var(--text-main)] group-hover:text-primary transition flex items-center gap-2"><Layers size={18} className="text-blue-400"/> Off-screen Rendering Optimization</span>
+                                <span className="text-xs text-[var(--text-dim)] block mt-1">Uses browser content-visibility to reduce off-screen paint/layout work. It does not remove gallery items from the DOM.</span>
                             </div>
-                            <input type="checkbox" checked={settings.virtualScrolling} onChange={(e) => onUpdateSettings({...settings, virtualScrolling: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
+                            <input type="checkbox" checked={settings.offscreenRendering} onChange={(e) => onUpdateSettings({...settings, offscreenRendering: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
                         </div>
 
                         <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between group">
@@ -481,8 +414,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
 
                         <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between group">
                             <div className="flex-1 pr-4">
-                                <span className="block text-base font-medium text-[var(--text-main)] group-hover:text-primary transition flex items-center gap-2"><Cpu size={18} className="text-purple-400"/> Hardware Acceleration</span>
-                                <span className="text-xs text-[var(--text-dim)] block mt-1">Enable GPU acceleration (translate3d).</span>
+                                <span className="block text-base font-medium text-[var(--text-main)] group-hover:text-primary transition flex items-center gap-2"><Cpu size={18} className="text-purple-400"/> GPU-friendly Card Transforms</span>
+                                <span className="text-xs text-[var(--text-dim)] block mt-1">Uses compositor-friendly transforms for card interactions; WebView2 controls actual GPU acceleration and media decoding.</span>
                             </div>
                             <input type="checkbox" checked={settings.hardwareAcceleration} onChange={(e) => onUpdateSettings({...settings, hardwareAcceleration: e.target.checked})} className="accent-primary w-6 h-6 cursor-pointer" />
                         </div>

@@ -72,9 +72,6 @@ export interface AppSettings {
   enableInterfaceSounds: boolean;
   enableSystemSounds: boolean;
   performanceMode: boolean;
-  ssdSafeMode: boolean;
-  tailscaleShare: boolean;
-  defaultOutputFolder: string;
   shuffle: boolean;
   uiTransparency: number;
   uiTintStrength: number;
@@ -95,7 +92,7 @@ export interface AppSettings {
   videoAutoplay: boolean; // New: Toggle video autoplay
   thumbnailMode: 'normal' | 'compact'; // New: Thumbnail size/style
   hoverEffect: 'none' | 'subtle' | 'strong'; // New: Interactive glow intensity
-  virtualScrolling: boolean;
+  offscreenRendering: boolean;
   memorySaver: boolean;
   hardwareAcceleration: boolean;
   
@@ -120,9 +117,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableInterfaceSounds: true,
   enableSystemSounds: true,
   performanceMode: false,
-  ssdSafeMode: false,
-  tailscaleShare: false,
-  defaultOutputFolder: '',
   shuffle: false,
   uiTransparency: 85,
   uiTintStrength: 20,
@@ -140,7 +134,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   videoAutoplay: false, // Default off
   thumbnailMode: 'normal',
   hoverEffect: 'subtle', // Default refined to subtle
-  virtualScrolling: true,
+  offscreenRendering: true,
   memorySaver: true,
   hardwareAcceleration: true,
   

@@ -129,7 +129,8 @@ const ImageCard = React.memo(({
     hardwareAcceleration,
     nsfwBlur,
     videoAutoplay,
-    thumbnailMode
+    thumbnailMode,
+    offscreenRendering
 }: { 
     img: GalleryImage, 
     isSelected: boolean, 
@@ -142,7 +143,8 @@ const ImageCard = React.memo(({
     hardwareAcceleration: boolean,
     nsfwBlur: boolean,
     videoAutoplay: boolean,
-    thumbnailMode: 'normal' | 'compact'
+    thumbnailMode: 'normal' | 'compact',
+    offscreenRendering: boolean
 }) => {
     const [localUrl, setLocalUrl] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -211,6 +213,7 @@ const ImageCard = React.memo(({
                 bg-[var(--bg-card)]
                 ${hardwareAcceleration ? 'transform-gpu translate-z-0' : ''}
                 overflow-hidden
+                ${offscreenRendering ? 'offscreen-rendering' : ''}
             `}
             style={{ 
                 willChange: hardwareAcceleration ? 'transform, opacity' : 'auto',
@@ -825,6 +828,13 @@ export const App: React.FC = () => {
   };
 
   const handleCompareTwo = (id1: string, id2: string) => {
+      const first = images.find(image => image.id === id1);
+      const second = images.find(image => image.id === id2);
+      if (!first || !second || first.type !== 'image' || second.type !== 'image' || id1 === id2) {
+          alert('Select two different images to compare.');
+          closeContextMenu();
+          return;
+      }
       setComparisonTargetId(id2);
       setFullscreenImageId(id1);
       closeContextMenu();
@@ -1081,7 +1091,6 @@ export const App: React.FC = () => {
                                     </div>
                                     <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2">
                                         <div className="space-y-1">
-                                            <div className="px-4 py-2 text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">Collections</div>
                                             <button onClick={() => { setActiveView('favorites'); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'favorites' ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}>
                                                 <Heart size={16} fill={activeView === 'favorites' ? "currentColor" : "none"} /> Favorites <span className="ml-auto text-[10px] opacity-60 bg-black/20 px-2 py-0.5 rounded-full">{favoriteIds.size}</span>
                                             </button>
@@ -1159,6 +1168,7 @@ export const App: React.FC = () => {
                                                     nsfwBlur={settings.nsfwBlur}
                                                     videoAutoplay={settings.videoAutoplay}
                                                     thumbnailMode={settings.thumbnailMode}
+                                                    offscreenRendering={settings.offscreenRendering}
                                                     onContextMenu={(e) => handleContextMenu(e, img.id)}
                                                     onClick={(e) => handleImageClick(e, img.id)}
                                                 />
