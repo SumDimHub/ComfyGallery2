@@ -56,13 +56,15 @@ const ExplorerRow = React.memo(({
     isSelected, 
     isActive, 
     onContextMenu, 
-    onClick 
+    onClick,
+    onOpen
 }: { 
     img: GalleryImage, 
     isSelected: boolean, 
     isActive: boolean, 
     onContextMenu: (e: React.MouseEvent) => void,
-    onClick: (e: React.MouseEvent) => void
+    onClick: (e: React.MouseEvent) => void,
+    onOpen: () => void
 }) => {
     return (
         <div 
@@ -108,7 +110,7 @@ const ExplorerRow = React.memo(({
              
              {/* Hover Actions */}
              <div className="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 bg-black/60 backdrop-blur rounded-lg p-1">
-                 <button className="p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white"><EyeIcon size={14}/></button>
+                 <button type="button" aria-label={`Open ${img.name}`} onClick={(event) => { event.stopPropagation(); onOpen(); }} className="p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white"><EyeIcon size={14}/></button>
              </div>
         </div>
     )
@@ -156,10 +158,13 @@ const ImageCard = React.memo(({
             const isIntersecting = entries[0].isIntersecting;
             
             if (memorySaver) {
-                // In memory saver mode, we toggle visibility to unmount video elements
+                // Release per-card object URLs when cards leave the viewport.
                 setIsVisible(isIntersecting);
                 if (isIntersecting && !localUrl) {
                     setLocalUrl(img.url || URL.createObjectURL(img.file));
+                } else if (!isIntersecting && localUrl && !img.url) {
+                    URL.revokeObjectURL(localUrl);
+                    setLocalUrl(null);
                 }
             } else {
                 // Standard mode: Load once and keep
@@ -174,6 +179,13 @@ const ImageCard = React.memo(({
         if (containerRef.current) observer.observe(containerRef.current);
         return () => observer.disconnect();
     }, [memorySaver, img.url, img.file, isVisible, localUrl]);
+
+    // Revoke object URLs owned by this card when its source changes or it unmounts.
+    useEffect(() => {
+        return () => {
+            if (localUrl && localUrl !== img.url) URL.revokeObjectURL(localUrl);
+        };
+    }, [localUrl, img.url]);
 
     // Autoplay Logic
     useEffect(() => {
@@ -285,14 +297,8 @@ const ShutdownScreen = () => {
         setTimeout(() => {
             try {
                 window.close();
-                document.body.innerHTML = `
-                    <div style="height:100vh;width:100vw;background:#000;color:#333;display:flex;align-items:center;justify-content:center;font-family:monospace;flex-direction:column;gap:20px;">
-                        <div style="color:#ef4444;font-size:24px;">System Halted</div>
-                        <div style="font-size:12px;">It is now safe to close this window.</div>
-                    </div>
-                `;
             } catch (e) {
-                console.error("Shutdown failed", e);
+                console.error("Could not request window close", e);
             }
         }, 4500);
     }, []);
@@ -691,15 +697,36 @@ export const App: React.FC = () => {
   // --- Handlers (Existing) ---
   const handleRefreshLibrary = () => {
       handleSound('click');
-      if (confirm("Reload all items? This clears current view caches.")) {
-          setImages(prev => prev.map(img => ({...img, url: img.url || URL.createObjectURL(img.file)})));
+      if (confirm("Rebuild media preview URLs? The gallery will briefly reload its previews.")) {
+          setImages(previous => previous.map(image => {
+              if (image.url) URL.revokeObjectURL(image.url);
+              return { ...image, url: URL.createObjectURL(image.file) };
+          }));
       }
   };
 
   const handleReIndex = async () => {
       handleSound('click');
-      alert("Re-indexing metadata for " + images.length + " items...");
+      const eligible = images.filter(image => image.type === 'image');
+      let nextIndex = 0;
+      const refreshed = new Map<string, GalleryImage['metadata']>();
+      const worker = async () => {
+          while (nextIndex < eligible.length) {
+              const image = eligible[nextIndex++];
+              try {
+                  refreshed.set(image.id, await extractComfyMetadata(image.file));
+              } catch (error) {
+                  console.warn(`Could not re-index metadata for ${image.name}`, error);
+                  refreshed.set(image.id, undefined);
+              }
+          }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, eligible.length) }, () => worker()));
+      setImages(previous => previous.map(image => refreshed.has(image.id)
+          ? { ...image, metadata: refreshed.get(image.id) }
+          : image));
       handleSound('success');
+      alert(`Metadata re-index complete: ${eligible.length} image(s) checked.`);
   }
 
   const handleCreatePlaylist = () => {
@@ -901,8 +928,13 @@ export const App: React.FC = () => {
                                 {filters.searchScope === 'local' ? 'Local' : 'Global'}
                             </button>
                             <div className="w-px h-4 bg-white/10 mx-1 hidden sm:block"></div>
-                            <button 
-                                onClick={(e) => { e.stopPropagation(); setShowFilters(!showFilters); }} 
+                            <button
+                                type="button"
+                                aria-label="Advanced filters"
+                                aria-expanded={showFilters}
+                                aria-controls="advanced-filters-panel"
+                                onClick={(e) => { e.stopPropagation(); setShowFilters(!showFilters); }}
+                                onKeyDown={(e) => { if (e.key === "Escape") setShowFilters(false); }}
                                 className={`p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}
                             >
                                 <Filter size={16} />
@@ -917,7 +949,7 @@ export const App: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -20, scale: 0.95 }}
                             transition={{ duration: 0.3, type: "spring", bounce: 0.3 }}
-                            className="absolute top-full mt-4 left-0 w-full p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
+                            id="advanced-filters-panel" role="dialog" aria-label="Advanced filters" className="absolute top-full mt-4 left-0 w-full max-h-[min(70vh,620px)] overflow-y-auto custom-scrollbar p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
                         >
                             <div className="flex items-center justify-between mb-6 border-b border-white/5 pb-2">
                                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Advanced Filters</h3>
@@ -1028,11 +1060,11 @@ export const App: React.FC = () => {
             </header>
 
             {/* Main Body */}
-            <div className={`flex-1 flex overflow-visible relative mx-auto transition-all duration-500 ease-in-out w-full ${getContainerClass()}`}>
+            <div className={`flex-1 min-h-0 min-w-0 flex overflow-visible relative mx-auto transition-all duration-500 ease-in-out w-full ${getContainerClass()}`}>
                 {activeTab === Tab.SETTINGS ? (
                     <div className={`flex-1 glass-panel overflow-hidden ${getPanelClass()}`}><SettingsPanel settings={settings} onUpdateSettings={setSettings} onClose={() => setActiveTab(Tab.GALLERY)} onRefreshLibrary={handleRefreshLibrary} /></div>
                 ) : (
-                    <div className={`flex flex-1 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
+                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
                         {/* Left Sidebar (Same as before) */}
                         <AnimatePresence mode="wait">
                             {leftSidebarOpen && settings.layout !== 'minimal' && (
@@ -1047,7 +1079,7 @@ export const App: React.FC = () => {
                                     <div className="p-5 border-b border-[var(--border-color)] font-bold text-xs uppercase opacity-50 tracking-widest flex items-center justify-between">
                                         <span className="flex items-center gap-2 text-[var(--text-main)]"><Folder size={14} /> Library</span>
                                     </div>
-                                    <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2">
                                         <div className="space-y-1">
                                             <div className="px-4 py-2 text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">Collections</div>
                                             <button onClick={() => { setActiveView('favorites'); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'favorites' ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}>
@@ -1105,7 +1137,7 @@ export const App: React.FC = () => {
                                     {activeView === 'favorites' && <span className="text-red-400 flex items-center gap-1"><Heart size={12} fill="currentColor" /> Favorites</span>}
                                 </div>
 
-                                <div ref={scrollContainerRef} className="flex-1 overflow-y-auto custom-scrollbar relative" onClick={() => { closeContextMenu(); setRightSidebarOpen(false); }}>
+                                <div ref={scrollContainerRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar relative" onClick={() => { closeContextMenu(); }}>
                                     {settings.viewMode === 'grid' ? (
                                         <div 
                                             style={{ 
@@ -1152,6 +1184,7 @@ export const App: React.FC = () => {
                                                         isActive={activeMetadataImage?.id === img.id}
                                                         onContextMenu={(e) => handleContextMenu(e, img.id)}
                                                         onClick={(e) => handleImageClick(e, img.id)}
+                                                        onOpen={() => setFullscreenImageId(img.id)}
                                                     />
                                                 ))}
                                             </div>
@@ -1274,7 +1307,7 @@ export const App: React.FC = () => {
                                         <h3 className="font-bold text-sm tracking-wide text-[var(--text-main)]">Inspector</h3>
                                         <button onClick={() => setRightSidebarOpen(false)} className="p-1 hover:bg-white/10 rounded-full transition"><X size={18} /></button>
                                     </div>
-                                    <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+                                    <div className="p-6 overflow-y-auto flex-1 min-h-0 min-w-0 space-y-6 custom-scrollbar">
                                         <div className="rounded-[1.5rem] overflow-hidden bg-black/50 border border-[var(--border-color)] shadow-inner flex items-center justify-center p-2 relative group">
                                             {activeMetadataImage.type === 'video' ? (
                                                 <video src={activeMetadataImage.url} controls className="w-full h-auto max-h-[400px] object-contain rounded-xl" />
