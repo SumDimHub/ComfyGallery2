@@ -1,10 +1,10 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Lock, Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
     Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
-    Sun, Moon, Sparkles, Share2, Radio, Info
+    Sun, Moon, Sparkles, Info
 } from './Icons';
 import { AppSettings, Theme } from '../types';
 import { readFileAsBase64 } from '../utils/fileHelpers';
