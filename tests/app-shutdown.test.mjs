@@ -13,6 +13,8 @@ test('power transition invokes the native Tauri shutdown command', () => {
   assert.match(native, /app\.exit\(0\)/);
   assert.match(native, /generate_handler!\[shutdown_app\]/);
   assert.doesNotMatch(app, /window\.close\(\)/);
+  assert.match(app, /URL\\.revokeObjectURL\\(image\\.url\\)/);
+  assert.match(app, /useReducedMotion/);
 });
 
 test('power button releases gallery object URLs before starting shutdown', () => {
