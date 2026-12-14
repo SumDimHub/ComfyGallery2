@@ -156,10 +156,13 @@ const ImageCard = React.memo(({
             const isIntersecting = entries[0].isIntersecting;
             
             if (memorySaver) {
-                // In memory saver mode, we toggle visibility to unmount video elements
+                // Release per-card object URLs when cards leave the viewport.
                 setIsVisible(isIntersecting);
                 if (isIntersecting && !localUrl) {
                     setLocalUrl(img.url || URL.createObjectURL(img.file));
+                } else if (!isIntersecting && localUrl && !img.url) {
+                    URL.revokeObjectURL(localUrl);
+                    setLocalUrl(null);
                 }
             } else {
                 // Standard mode: Load once and keep
@@ -174,6 +177,13 @@ const ImageCard = React.memo(({
         if (containerRef.current) observer.observe(containerRef.current);
         return () => observer.disconnect();
     }, [memorySaver, img.url, img.file, isVisible, localUrl]);
+
+    // Revoke object URLs owned by this card when its source changes or it unmounts.
+    useEffect(() => {
+        return () => {
+            if (localUrl && localUrl !== img.url) URL.revokeObjectURL(localUrl);
+        };
+    }, [localUrl, img.url]);
 
     // Autoplay Logic
     useEffect(() => {
