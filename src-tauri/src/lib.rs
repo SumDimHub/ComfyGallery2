@@ -6,7 +6,7 @@ fn shutdown_app(app: tauri::AppHandle) {
     // A few Windows WebView2/Tauri shutdown edge cases can leave the host process
     // alive after the window disappears. Use a short-lived fallback so the app's
     // own process cannot linger; shared WebView2 processes are not targeted.
-    std::thread::spawn(|| {
+    let _ = std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_millis(750));
         std::process::exit(0);
     });
