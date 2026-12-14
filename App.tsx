@@ -917,7 +917,7 @@ export const App: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -20, scale: 0.95 }}
                             transition={{ duration: 0.3, type: "spring", bounce: 0.3 }}
-                            className="absolute top-full mt-4 left-0 w-full p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
+                            role="dialog" aria-label="Advanced filters" className="absolute top-full mt-4 left-0 w-full max-h-[min(70vh,620px)] overflow-y-auto custom-scrollbar p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
                         >
                             <div className="flex items-center justify-between mb-6 border-b border-white/5 pb-2">
                                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Advanced Filters</h3>
@@ -1028,11 +1028,11 @@ export const App: React.FC = () => {
             </header>
 
             {/* Main Body */}
-            <div className={`flex-1 flex overflow-visible relative mx-auto transition-all duration-500 ease-in-out w-full ${getContainerClass()}`}>
+            <div className={`flex-1 min-h-0 min-w-0 flex overflow-visible relative mx-auto transition-all duration-500 ease-in-out w-full ${getContainerClass()}`}>
                 {activeTab === Tab.SETTINGS ? (
                     <div className={`flex-1 glass-panel overflow-hidden ${getPanelClass()}`}><SettingsPanel settings={settings} onUpdateSettings={setSettings} onClose={() => setActiveTab(Tab.GALLERY)} onRefreshLibrary={handleRefreshLibrary} /></div>
                 ) : (
-                    <div className={`flex flex-1 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
+                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
                         {/* Left Sidebar (Same as before) */}
                         <AnimatePresence mode="wait">
                             {leftSidebarOpen && settings.layout !== 'minimal' && (
@@ -1047,7 +1047,7 @@ export const App: React.FC = () => {
                                     <div className="p-5 border-b border-[var(--border-color)] font-bold text-xs uppercase opacity-50 tracking-widest flex items-center justify-between">
                                         <span className="flex items-center gap-2 text-[var(--text-main)]"><Folder size={14} /> Library</span>
                                     </div>
-                                    <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2">
                                         <div className="space-y-1">
                                             <div className="px-4 py-2 text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">Collections</div>
                                             <button onClick={() => { setActiveView('favorites'); handleSound('click'); }} className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 ${activeView === 'favorites' ? 'bg-primary text-white shadow-lg' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}>
@@ -1105,7 +1105,7 @@ export const App: React.FC = () => {
                                     {activeView === 'favorites' && <span className="text-red-400 flex items-center gap-1"><Heart size={12} fill="currentColor" /> Favorites</span>}
                                 </div>
 
-                                <div ref={scrollContainerRef} className="flex-1 overflow-y-auto custom-scrollbar relative" onClick={() => { closeContextMenu(); setRightSidebarOpen(false); }}>
+                                <div ref={scrollContainerRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar relative" onClick={() => { closeContextMenu(); }}>
                                     {settings.viewMode === 'grid' ? (
                                         <div 
                                             style={{ 
@@ -1274,7 +1274,7 @@ export const App: React.FC = () => {
                                         <h3 className="font-bold text-sm tracking-wide text-[var(--text-main)]">Inspector</h3>
                                         <button onClick={() => setRightSidebarOpen(false)} className="p-1 hover:bg-white/10 rounded-full transition"><X size={18} /></button>
                                     </div>
-                                    <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+                                    <div className="p-6 overflow-y-auto flex-1 min-h-0 min-w-0 space-y-6 custom-scrollbar">
                                         <div className="rounded-[1.5rem] overflow-hidden bg-black/50 border border-[var(--border-color)] shadow-inner flex items-center justify-center p-2 relative group">
                                             {activeMetadataImage.type === 'video' ? (
                                                 <video src={activeMetadataImage.url} controls className="w-full h-auto max-h-[400px] object-contain rounded-xl" />
