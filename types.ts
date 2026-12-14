@@ -72,7 +72,6 @@ export interface AppSettings {
   enableInterfaceSounds: boolean;
   enableSystemSounds: boolean;
   performanceMode: boolean;
-  ssdSafeMode: boolean;
   shuffle: boolean;
   uiTransparency: number;
   uiTintStrength: number;
@@ -118,7 +117,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableInterfaceSounds: true,
   enableSystemSounds: true,
   performanceMode: false,
-  ssdSafeMode: false,
   shuffle: false,
   uiTransparency: 85,
   uiTintStrength: 20,
