@@ -134,3 +134,23 @@ test('theme RGB card tokens are consumed as valid CSS colors and preserve body b
   assert.match(app, /bg-\[rgb\(var\(--bg-card\)\)\]/);
   assert.match(app, /bg-transparent overflow-hidden/);
 });
+
+
+test('primary color swatches clip gradient fills to circular surfaces', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+  assert.match(settings, /primary-color-swatch__fill/);
+  assert.match(settings, /aria-pressed=\{settings\.primaryColor === c\.id\}/);
+  assert.match(css, /\.primary-color-swatch__fill[\s\S]*border-radius:\s*50%/);
+  assert.match(css, /\.primary-color-swatch\s*\{[\s\S]*overflow:\s*hidden/);
+});
+
+test('gallery layout choices have visible, distinct workspace previews', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+  assert.match(settings, /gallery-layout-preview--\$\{l\.id\}/);
+  for (const layout of ['modern', 'full', 'compact', 'minimal', 'reverse']) {
+    assert.ok(css.includes(`.gallery-layout-preview--${layout}`), `missing preview styling for ${layout}`);
+  }
+  assert.match(settings, /aria-pressed=\{settings\.layout === l\.id\}/);
+});
