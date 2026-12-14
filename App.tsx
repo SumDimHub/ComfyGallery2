@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { 
   LayoutGrid, Upload, Settings, Search, Trash2, CheckSquare, X, Check, Wand2, Loader2,
   Folder, FolderOpen, Video, SplitSquareHorizontal, Lock, ChevronRight, ChevronDown, 
@@ -276,71 +277,6 @@ const ImageCard = React.memo(({
     );
 });
 
-// --- Shutdown Screen Component ---
-const ShutdownScreen = () => {
-    const [logs, setLogs] = useState<string[]>([]);
-    const [progress, setProgress] = useState(0);
-
-    useEffect(() => {
-        const sequence = [
-            { text: "Stopping background services...", time: 0 },
-            { text: "Syncing library databases...", time: 800 },
-            { text: "Releasing GPU resources...", time: 1500 },
-            { text: "Saving user preferences...", time: 2200 },
-            { text: "Closing secure session...", time: 3000 },
-            { text: "System halted.", time: 3800 },
-        ];
-
-        sequence.forEach((step, index) => {
-            setTimeout(() => {
-                setLogs(prev => [...prev, `> ${step.text}`]);
-                setProgress(((index + 1) / sequence.length) * 100);
-            }, step.time);
-        });
-
-        setTimeout(() => {
-            try {
-                window.close();
-            } catch (e) {
-                console.error("Could not request window close", e);
-            }
-        }, 4500);
-    }, []);
-
-    return (
-        <div className="h-screen w-screen bg-[#050505] flex flex-col items-center justify-center relative overflow-hidden font-mono select-none" style={{cursor: 'none'}}>
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,_#1a1a1a_0%,_#000000_100%)] z-0"></div>
-            <div className="absolute inset-0 z-0 opacity-20" style={{backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
-            <div className="z-10 flex flex-col items-center w-full max-w-lg p-10 space-y-12">
-                <div className="relative">
-                    <div className="w-24 h-24 bg-white/5 rounded-3xl border border-white/10 flex items-center justify-center shadow-[0_0_50px_-10px_rgba(239,68,68,0.3)]">
-                        <Power size={40} className="text-red-500 animate-pulse" />
-                    </div>
-                    <div className="absolute -inset-4 border border-white/5 rounded-[2rem] animate-spin-slow opacity-50"></div>
-                </div>
-                <div className="w-full space-y-3">
-                    <div className="flex justify-between text-[10px] font-bold tracking-[0.2em] text-gray-500 uppercase">
-                        <span>Shutting Down</span>
-                        <span>{Math.round(progress)}%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-gray-900 rounded-full overflow-hidden border border-white/5">
-                        <div className="h-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-300 ease-out shadow-[0_0_10px_rgba(239,68,68,0.5)]" style={{ width: `${progress}%` }} />
-                    </div>
-                </div>
-                <div className="w-full h-32 font-mono text-[11px] text-gray-400 space-y-1.5 flex flex-col items-start justify-end opacity-80">
-                    {logs.map((log, i) => (
-                        <div key={i} className="w-full truncate border-l-2 border-transparent animate-in slide-in-from-bottom-2 fade-in duration-300 first:border-red-500 pl-2">
-                            <span className="text-gray-600 mr-2">[{new Date().toLocaleTimeString('en-US', {hour12: false, hour:'2-digit', minute:'2-digit', second:'2-digit'})}]</span>
-                            {log}
-                        </div>
-                    ))}
-                </div>
-            </div>
-            <div className="absolute bottom-8 text-[9px] text-gray-700 tracking-widest uppercase">COMFYGALLERY 2 · SESSION MODE</div>
-        </div>
-    );
-};
-
 type ViewType = 'folder' | 'favorites' | 'playlist';
 
 export const App: React.FC = () => {
@@ -349,7 +285,7 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
 
-  const [isShutdown, setIsShutdown] = useState(false);
+  const isShuttingDownRef = useRef(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [viewportMode, setViewportMode] = useState<'pc' | 'tablet' | 'mobile'>('pc');
   
@@ -680,7 +616,22 @@ export const App: React.FC = () => {
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => { if (event.target.files) await processFiles(Array.from(event.target.files) as File[]); if (fileInputRef.current) fileInputRef.current.value = ''; if (folderInputRef.current) folderInputRef.current.value = ''; };
-  const handleShutdown = () => { handleSound('logout'); setIsShutdown(true); };
+  const handleShutdown = async () => {
+    if (isShuttingDownRef.current) return;
+    isShuttingDownRef.current = true;
+
+    try {
+      // Release gallery-owned object URLs before asking the native host to exit.
+      images.forEach(image => {
+        if (image.url?.startsWith('blob:')) URL.revokeObjectURL(image.url);
+      });
+      await invoke('shutdown_app');
+    } catch (error) {
+      isShuttingDownRef.current = false;
+      console.error('Native application shutdown failed', error);
+      window.alert('ComfyGallery could not shut down cleanly. Please close the window using its title-bar close button.');
+    }
+  };
 
   const getContainerClass = () => {
       switch (settings.layout) {
@@ -882,7 +833,6 @@ export const App: React.FC = () => {
       window.addEventListener('keydown', handleGlobalKeyDown); return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [filteredImages, activeFullscreenImage, selectedImageIds]);
 
-  if (isShutdown) return <ShutdownScreen />;
 
 
   return (
