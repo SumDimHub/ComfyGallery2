@@ -17,7 +17,7 @@ import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode,
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
 import { v4 as uuidv4 } from 'uuid';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 // --- Color Utils ---
 const getColorHex = (name: string): string => {
@@ -281,6 +281,7 @@ const ImageCard = React.memo(({
 const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
     const [step, setStep] = useState(0);
     const [progress, setProgress] = useState(8);
+    const reduceMotion = useReducedMotion();
 
     useEffect(() => {
         const sequence = [
@@ -291,7 +292,7 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
         const timers = sequence.map((item, index) => window.setTimeout(() => {
             setStep(index);
             setProgress(item.progress);
-        }, item.time));
+        }, reduceMotion ? 0 : item.time));
 
         const exitTimer = window.setTimeout(async () => {
             try {
@@ -300,13 +301,13 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
                 console.error('Native application shutdown failed', error);
                 onFailure();
             }
-        }, 1320);
+        }, reduceMotion ? 80 : 1320);
 
         return () => {
             timers.forEach(window.clearTimeout);
             window.clearTimeout(exitTimer);
         };
-    }, [onFailure]);
+    }, [onFailure, reduceMotion]);
 
     const current = [
         { label: "Preparing application exit", detail: "Finishing the current workspace session" },
@@ -321,27 +322,27 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
             <motion.div
                 initial={{ opacity: 0, y: 14, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
                 className="relative z-10 flex w-full max-w-[420px] flex-col items-center px-8"
             >
                 <div className="relative mb-10 flex h-28 w-28 items-center justify-center">
                     <motion.div
                         className="absolute inset-0 rounded-[2rem] border border-sky-300/20"
-                        animate={{ rotate: 360, scale: [1, 1.045, 1] }}
-                        transition={{ rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 2.8, repeat: Infinity, ease: "easeInOut" } }}
+                        animate={reduceMotion ? { rotate: 0, scale: 1 } : { rotate: 360, scale: [1, 1.045, 1] }}
+                        transition={reduceMotion ? { duration: 0 } : { rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 2.8, repeat: Infinity, ease: "easeInOut" } }}
                     />
                     <motion.div
                         className="absolute inset-[9px] rounded-[1.55rem] border border-white/10 bg-white/[0.045] shadow-[0_12px_48px_rgba(0,0,0,.28)] backdrop-blur-xl"
-                        animate={{ opacity: [0.72, 1, 0.72] }}
-                        transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                        animate={reduceMotion ? { opacity: 1 } : { opacity: [0.72, 1, 0.72] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
                     />
                     <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-200/15 bg-sky-300/[0.09] text-sky-200 shadow-[0_0_34px_rgba(56,189,248,.12)]">
                         <Power size={27} strokeWidth={1.6} />
                     </div>
                     <motion.div
                         className="absolute -inset-1 rounded-[2.35rem] border border-sky-200/10"
-                        animate={{ scale: [0.94, 1.08, 0.94], opacity: [0.22, 0.62, 0.22] }}
-                        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                        animate={reduceMotion ? { scale: 1, opacity: 0.4 } : { scale: [0.94, 1.08, 0.94], opacity: [0.22, 0.62, 0.22] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
                     />
                 </div>
 
@@ -360,7 +361,7 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
                         <motion.div
                             className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-200 shadow-[0_0_14px_rgba(56,189,248,.45)]"
                             animate={{ width: `${progress}%` }}
-                            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                            transition={{ duration: reduceMotion ? 0 : 0.48, ease: [0.22, 1, 0.36, 1] }}
                         />
                     </div>
                     <div className="mt-5 flex min-h-[48px] items-start gap-3">
@@ -372,7 +373,7 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
                         >
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
                         </motion.div>
-                        <motion.div key={current.label} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+                        <motion.div key={current.label} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>
                             <div className="text-[12px] font-medium text-slate-100">{current.label}</div>
                             <div className="mt-1 text-[11px] text-slate-500">{current.detail}</div>
                         </motion.div>
