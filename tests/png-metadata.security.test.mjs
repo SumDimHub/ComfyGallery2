@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { readFile, writeFile, unlink } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 
-const require = createRequire(import.meta.url);
-const typescript = require('typescript');
-const ts = typescript.default ?? typescript;
 const source = await readFile(new URL('../utils/fileHelpers.ts', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { target: 'ES2022', module: 'ESNext' }
-}).outputText
-  .replace(/^import .* from ['"]\.\.\/types['"];?\s*$/gm, '')
-  .replace(/^import .* from ['"]jszip['"];?\s*$/gm, '');
-const { extractComfyMetadata } = await import(
-  'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64')
+const testModuleUrl = new URL('../utils/.fileHelpers.security-test.ts', import.meta.url);
+await writeFile(
+  testModuleUrl,
+  source.replace(/^import .* from ['"]\.\.\/types['"];?\s*$/m, ''),
+  'utf8'
 );
+let extractComfyMetadata;
+try {
+  ({ extractComfyMetadata } = await import(testModuleUrl.href));
+} finally {
+  await unlink(testModuleUrl);
+}
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const chunk = (type, data) => {
