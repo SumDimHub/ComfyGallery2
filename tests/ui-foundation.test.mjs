@@ -128,3 +128,9 @@ test('all five gallery layouts have distinct layout hooks and reverse resizing i
   assert.match(css, /\.layout-minimal/);
   assert.match(app, /settings\.layout === 'reverse' \? 'left-0' : 'right-0'/);
 });
+
+test('theme RGB card tokens are consumed as valid CSS colors and preserve body backgrounds', () => {
+  assert.doesNotMatch(app, /bg-\[var\(--bg-card\)\]/);
+  assert.match(app, /bg-\[rgb\(var\(--bg-card\)\)\]/);
+  assert.match(app, /bg-transparent overflow-hidden/);
+});
