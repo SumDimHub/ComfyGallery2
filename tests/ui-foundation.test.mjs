@@ -133,6 +133,19 @@ test('modular ComfyUI API prompt extracts Flux.2 Klein generation fields', () =>
   assert.equal(metadata.negative, '');
 });
 
+test('modular ComfyUI API metadata resolves linked latent width and height nodes', () => {
+  const metadata = parseComfyMetadata({
+    latent: {
+      class_type: 'EmptyFlux2LatentImage',
+      inputs: { width: ['width-node', 0], height: ['height-node', 0], batch_size: 1 }
+    },
+    'width-node': { class_type: 'PrimitiveInt', inputs: { value: 1024 } },
+    'height-node': { class_type: 'PrimitiveInt', inputs: { value: 768 } }
+  });
+
+  assert.equal(metadata.resolution, '1024x768');
+});
+
 test('classic KSampler API metadata remains supported', () => {
   const metadata = parseComfyMetadata({
     sampler: {
