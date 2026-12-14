@@ -1197,7 +1197,7 @@ export const App: React.FC = () => {
                                         <button onClick={() => fileInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-main)]"><Upload size={16} /> Files</button>
                                         <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-[var(--text-main)]"><FolderInput size={16} /> Folder</button>
                                     </div>
-                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${(settings.layout === 'left' || settings.layout === 'reverse') ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
                                 </motion.div>
                             )}
                         </AnimatePresence>
