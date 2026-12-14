@@ -68,7 +68,7 @@ export interface AppSettings {
   themeMode: ThemeMode;
   visualStyle: VisualStyle;
   primaryColor: string;
-  layout: 'modern' | 'full' | 'compact' | 'minimal' | 'reverse';
+  layout: 'modern' | 'right' | 'left' | 'full' | 'compact' | 'minimal' | 'reverse';
   viewMode: 'grid' | 'list'; // New setting for Explorer View
   gridSize: number;
   enableInterfaceSounds: boolean;
