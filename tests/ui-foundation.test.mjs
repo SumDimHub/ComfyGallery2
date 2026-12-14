@@ -56,7 +56,7 @@ test('remote access and persistent folder linking are not represented as working
   assert.doesNotMatch(settings, /Listening on Tailscale interface/);
   assert.match(settings, /Remote access is not enabled in this build/);
   assert.doesNotMatch(settings, /Link Folder/);
-  assert.doesNotMatch(types, /tailscaleShare|defaultOutputFolder/);
+  assert.doesNotMatch(types, /tailscaleShare|defaultOutputFolder|ssdSafeMode/);
 });
 
 test('image comparison supports both slider and side-by-side layouts and excludes self/video comparisons', () => {
