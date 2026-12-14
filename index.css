@@ -731,26 +731,22 @@ body.theme-minimal .app-toolbar { box-shadow: none; }
 .layout-minimal .gallery-grid-layout { font-size: var(--layout-body-size); }
 
 
-/* WebView2/Fluent header paint stability: avoid nested backdrop-filter compositing,
-   which can flash a black strip at the lower edge while the gallery repaints. */
+/* Windows 11 / WebView2 header stability.
+   Keep the header opaque and avoid nested backdrop-filter layers. Avoid creating
+   a separate paint/compositing boundary, which can leave a dark strip below
+   the search toolbar during gallery repaints. */
 body.theme-windows11 .app-header {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  background-color: rgba(var(--bg-panel), .98);
+  background-color: rgb(var(--bg-panel));
   background-image: none;
-  isolation: isolate;
-  contain: paint;
-  box-shadow: 0 1px 0 var(--border-color), 0 8px 20px rgba(0,0,0,.08);
+  box-shadow: none;
+  border-bottom: 1px solid var(--border-color);
 }
 body.theme-windows11 .app-header .app-toolbar {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background-color: rgba(var(--bg-panel), .98);
-  isolation: isolate;
-}
-body.theme-windows11 .app-header,
-body.theme-windows11 .app-header * {
-  backface-visibility: hidden;
+  background-color: rgb(var(--bg-panel));
 }
 
 
