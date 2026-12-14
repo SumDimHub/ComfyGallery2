@@ -33,3 +33,8 @@ test('audio module does not instantiate Web Audio during import', () => {
   assert.match(sound, /let audioContext: AudioContext \| null = null/);
   assert.match(sound, /if \(!AudioContextConstructor\) return null/);
 });
+
+test('refresh rebuilds preview URLs and releases old object URLs', () => {
+  assert.match(app, /if \(image\.url\) URL\.revokeObjectURL\(image\.url\)/);
+  assert.match(app, /url: URL\.createObjectURL\(image\.file\)/);
+});
