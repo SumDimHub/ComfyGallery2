@@ -388,3 +388,5 @@ body.theme-minimal .glass-panel {
 @media (prefers-reduced-motion: reduce) {
   .hover-glow, .hover-glow:hover { transform: none !important; }
 }
+
+.layout-minimal .gallery-media-card.border-primary { border-color: var(--accent); }
