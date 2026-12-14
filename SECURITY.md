@@ -19,6 +19,12 @@ Reviewed the Tauri configuration and capability file, Rust entry points, fronten
 - No `eval`, `new Function`, or `dangerouslySetInnerHTML` use was found in the reviewed frontend source.
 - CI runs dependency auditing, privacy/CSP checks, TypeScript checking, frontend builds, Rust checks, and Rust dependency auditing.
 
+## Automated media regression coverage
+
+The PNG metadata parser regression suite exercises the active browser-side parser and extension allowlists. It covers malformed and truncated chunks, invalid signatures, malformed JSON and compressed metadata, unsupported compression methods, per-chunk/cumulative/decompressed metadata limits, and data after the PNG `IEND` marker. The Windows manual checklist is documented in `docs/media-security-testing.md`.
+
+These tests do not invoke WebView2's native image/video decoders or simulate the full React import and playback workflow. They must not be described as decoder fuzzing or as proof that arbitrary media is safe.
+
 ## Changes in this hardening PR
 
 The CSP now explicitly denies embedded objects, frames, base-URL overrides, and form submissions. The privacy guard checks that all four directives remain present, so a future configuration edit cannot silently remove them without failing CI.
@@ -32,7 +38,7 @@ The CSP now explicitly denies embedded objects, frames, base-URL overrides, and 
 
 ## Limitations
 
-This review did not execute the app against malicious media, fuzz parsers, test Windows installer behavior on a clean machine, inspect the WebView2 runtime, or verify the security of the user's Windows environment. Passing CI is useful evidence, not proof that the application has no vulnerabilities.
+This review did not execute the app against malicious media, fuzz WebView2 or native decoders, test Windows installer behavior on a clean machine, inspect the WebView2 runtime, or verify the security of the user's Windows environment. The automated media regression suite is limited to the JavaScript metadata parser and file-extension allowlists. Passing CI is useful evidence, not proof that the application has no vulnerabilities.
 
 ## Reporting
 
