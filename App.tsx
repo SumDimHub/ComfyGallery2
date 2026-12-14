@@ -880,7 +880,7 @@ export const App: React.FC = () => {
 
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/50 overflow-hidden">
+    <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg-main)] overflow-hidden">
         {/* Changed overflow-hidden to overflow-visible here to allow shadows to bleed */}
         <div 
             className={`flex flex-col ${settings.layout === 'full' ? 'p-0' : 'p-3'} text-[var(--text-main)] overflow-visible transition-all duration-300 ease-in-out w-full h-full layout-${settings.layout} ${getContainerClass()}`}
