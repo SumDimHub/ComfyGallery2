@@ -1,5 +1,5 @@
 
-import { ComfyMetadata, FolderNode, GalleryImage } from '../types';
+import type { ComfyMetadata, FolderNode, GalleryImage } from '../types.ts';
 import JSZip from 'jszip';
 
 const getFileExtension = (file: File) => file.name.split('.').pop()?.toLowerCase() ?? '';
