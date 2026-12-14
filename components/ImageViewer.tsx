@@ -42,7 +42,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
   const [playbackDirection, setPlaybackDirection] = useState(1); // 1 = forward, -1 = reverse
 
   const currentIndex = allImages.findIndex(i => i.id === image.id);
-  const compareImage = allImages.find(i => i.id === compareImageId);
+  const compareImage = allImages.find(i => i.id === compareImageId && i.id !== image.id && i.type === 'image');
   
   const parsedMetadata = useMemo(() => parseComfyMetadata(image.metadata?.prompt || image.metadata?.workflow), [image]);
 
@@ -196,28 +196,28 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
                     {/* Media Display */}
                     {isComparisonMode && compareImage ? (
                         <div className="relative w-full h-full max-w-6xl mx-auto flex items-center justify-center">
-                             {/* Comparison View */}
-                             <div className="relative w-full h-full">
-                                <img src={image.url} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
-                                <div className="absolute inset-0 w-full h-full object-contain overflow-hidden bg-black" style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}>
-                                    <img src={compareImage.url} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+                            {comparisonType === 'side-by-side' ? (
+                                <div className="grid grid-cols-2 gap-3 w-full h-full min-h-0">
+                                    <figure className="relative flex flex-col min-w-0 min-h-0 bg-black/30 rounded-xl overflow-hidden border border-white/10">
+                                        <img src={image.url} alt={image.name} className="w-full h-full min-h-0 object-contain" draggable={false} />
+                                        <figcaption className="absolute bottom-3 left-3 rounded-md bg-black/75 px-3 py-1 text-xs text-white">Current</figcaption>
+                                    </figure>
+                                    <figure className="relative flex flex-col min-w-0 min-h-0 bg-black/30 rounded-xl overflow-hidden border border-white/10">
+                                        <img src={compareImage.url} alt={compareImage.name} className="w-full h-full min-h-0 object-contain" draggable={false} />
+                                        <figcaption className="absolute bottom-3 left-3 rounded-md bg-black/75 px-3 py-1 text-xs text-white">Compare</figcaption>
+                                    </figure>
                                 </div>
-                                <div 
-                                    className="absolute inset-y-0 w-1 bg-white cursor-ew-resize z-20 hover:scale-x-150 transition-transform shadow-[0_0_10px_black]" 
-                                    style={{ left: `${sliderPosition}%` }}
-                                />
-                                <input 
-                                    type="range" 
-                                    min="0" 
-                                    max="100" 
-                                    value={sliderPosition} 
-                                    onChange={(e) => setSliderPosition(Number(e.target.value))}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30"
-                                />
-                             </div>
-                             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/80 px-4 py-2 rounded-full text-xs font-bold text-white pointer-events-none z-40">
-                                 Comparison Mode
-                             </div>
+                            ) : (
+                                <div className="relative w-full h-full">
+                                    <img src={image.url} alt={image.name} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+                                    <div className="absolute inset-0 w-full h-full overflow-hidden bg-black" style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}>
+                                        <img src={compareImage.url} alt={compareImage.name} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+                                    </div>
+                                    <div className="absolute inset-y-0 w-1 bg-white cursor-ew-resize z-20 hover:scale-x-150 transition-transform shadow-[0_0_10px_black]" style={{ left: `${sliderPosition}%` }} />
+                                    <input type="range" min="0" max="100" aria-label="Image comparison slider" value={sliderPosition} onChange={(e) => setSliderPosition(Number(e.target.value))} className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30" />
+                                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/80 px-4 py-2 rounded-full text-xs font-bold text-white pointer-events-none z-40">Drag to compare</div>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         image.type === 'video' ? (
@@ -346,26 +346,34 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
                         )}
                         
                         {/* Comparison Tools Panel */}
-                        <div className="pt-6 border-t border-white/10 space-y-4">
-                             <div className="flex items-center justify-between">
-                                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Comparison</h3>
-                                 <button onClick={() => setIsComparisonMode(!isComparisonMode)} className={`text-[10px] px-2 py-1 rounded border transition ${isComparisonMode ? 'bg-primary border-primary text-white' : 'border-white/10 text-gray-400'}`}>
-                                     {isComparisonMode ? 'Active' : 'Enable'}
-                                 </button>
-                             </div>
-                             {isComparisonMode && (
-                                 <div className="space-y-2">
-                                     <div className="text-[10px] text-gray-500">Compare with:</div>
-                                     <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-                                         {allImages.slice(Math.max(0, currentIndex - 5), currentIndex + 5).map(img => (
-                                             <button key={img.id} onClick={() => setCompareImageId(img.id)} className={`w-12 h-12 shrink-0 rounded-lg overflow-hidden border-2 transition ${compareImageId === img.id ? 'border-primary' : 'border-transparent opacity-50 hover:opacity-100'}`}>
-                                                 <img src={img.url} className="w-full h-full object-cover" />
-                                             </button>
-                                         ))}
-                                     </div>
-                                 </div>
-                             )}
-                        </div>
+                        {image.type === 'image' && (
+                            <div className="pt-6 border-t border-white/10 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Comparison</h3>
+                                    <button onClick={() => setIsComparisonMode(!isComparisonMode)} className={`text-[10px] px-2 py-1 rounded border transition ${isComparisonMode ? 'bg-primary border-primary text-white' : 'border-white/10 text-gray-400'}`}>
+                                        {isComparisonMode ? 'Active' : 'Enable'}
+                                    </button>
+                                </div>
+                                {isComparisonMode && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] text-gray-500 mr-auto">Comparison layout</span>
+                                            <button onClick={() => setComparisonType('slider')} aria-pressed={comparisonType === 'slider'} className={`text-[10px] px-2 py-1 rounded border ${comparisonType === 'slider' ? 'bg-primary border-primary text-white' : 'border-white/10 text-gray-400'}`}>Slider</button>
+                                            <button onClick={() => setComparisonType('side-by-side')} aria-pressed={comparisonType === 'side-by-side'} className={`text-[10px] px-2 py-1 rounded border ${comparisonType === 'side-by-side' ? 'bg-primary border-primary text-white' : 'border-white/10 text-gray-400'}`}>Side by side</button>
+                                        </div>
+                                        <div className="text-[10px] text-gray-500">Compare with:</div>
+                                        <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
+                                            {allImages.slice(Math.max(0, currentIndex - 5), currentIndex + 6).filter(candidate => candidate.id !== image.id && candidate.type === 'image').map(img => (
+                                                <button key={img.id} onClick={() => setCompareImageId(img.id)} aria-label={`Compare with ${img.name}`} aria-pressed={compareImageId === img.id} className={`w-12 h-12 shrink-0 rounded-lg overflow-hidden border-2 transition ${compareImageId === img.id ? 'border-primary' : 'border-transparent opacity-50 hover:opacity-100'}`}>
+                                                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                                                </button>
+                                            ))}
+                                        </div>
+                                        {!compareImage && <p className="text-[10px] text-gray-500">Choose another image to start comparing.</p>}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                      </div>
                  ) : (
                      <div className="p-6 h-full overflow-hidden flex flex-col">
