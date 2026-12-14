@@ -21,6 +21,8 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/install-latest.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/New-MediaSecurityTestSet.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
       - uses: actions/setup-node@v7
         with: { node-version: "22.12" }
       - run: npm install --no-fund
