@@ -12,6 +12,8 @@ test('power button requests native Tauri process shutdown', () => {
   assert.doesNotMatch(app, /ShutdownScreen|window\.close\(\)/);
   assert.match(native, /#\[tauri::command\]\s*fn shutdown_app\(app: tauri::AppHandle\)/);
   assert.match(native, /app\.exit\(0\)/);
+  assert.match(native, /std::thread::sleep\(std::time::Duration::from_millis\(750\)\)/);
+  assert.match(native, /std::process::exit\(0\)/);
   assert.match(native, /generate_handler!\[shutdown_app\]/);
 });
 
