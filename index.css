@@ -585,3 +585,5 @@ body.mode-light.theme-windows11 .context-menu {
 @media (prefers-reduced-motion: reduce) {
   .primary-color-swatch, .gallery-layout-option { transition: none; }
 }
+
+.gallery-layout-preview--modern { border-color: rgba(56,189,248,.38); }
