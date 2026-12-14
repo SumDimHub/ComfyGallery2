@@ -215,3 +215,21 @@ img,video { user-select:none;-webkit-user-drag:none; }
 /* Keep off-screen gallery cards out of the active paint/layout workload. */
 .gallery-media-card { content-visibility: auto; contain-intrinsic-size: 420px; }
 .gallery-list-row { content-visibility: auto; contain-intrinsic-size: 56px; }
+
+
+/* 2026 UI foundation: predictable flex scrolling, visible scrollbars, and theme-safe surfaces. */
+html, body, #root { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+body { overflow: hidden; }
+#root > * { min-width: 0; min-height: 0; }
+.custom-scrollbar { min-width: 0; min-height: 0; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.42) transparent; }
+.custom-scrollbar::-webkit-scrollbar, ::-webkit-scrollbar { width: 9px; height: 9px; }
+.custom-scrollbar::-webkit-scrollbar-track, ::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.38); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.62); border: 2px solid transparent; background-clip: padding-box; }
+body.theme-light, body.theme-minimal { background-image: none; color-scheme: light; }
+body.theme-oled { background-image: none; color-scheme: dark; }
+body.theme-dark, body.theme-ios18, body.theme-macos, body.theme-windows11 { color-scheme: dark; }
+body.theme-light .glass-panel { background-color: rgba(255,255,255,.92); border-color: rgba(15,23,42,.12); }
+body.theme-minimal .glass-panel { background-color: rgba(255,255,255,.98); border-color: rgba(15,23,42,.2); }
+body.theme-oled .glass-panel { background-color: rgba(0,0,0,.98); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 900px) { .custom-scrollbar::-webkit-scrollbar, ::-webkit-scrollbar { width: 7px; height: 7px; } }
