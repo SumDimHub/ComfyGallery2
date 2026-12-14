@@ -109,6 +109,9 @@ test('visual style catalog includes the requested modern platform identities', (
   assert.match(settings, /label: 'True Black OLED'/);
   assert.match(settings, /label: 'Minimal'/);
   assert.match(app, /settings\.visualStyle === 'golden-gate' \? 'macos27' : settings\.visualStyle/);
+  assert.match(app, /useGoldenGateAccent = activeVisualStyle === 'macos27' && settings\.primaryColor === 'blue'/);
+  assert.match(app, /\? '#e07a45'/);
+  assert.match(app, /linear-gradient\(135deg, #e98b58 0%, #c95f35 100%\)/);
   assert.match(app, /theme-\$\{activeVisualStyle\} mode-\$\{resolvedMode\}/);
 });
 
