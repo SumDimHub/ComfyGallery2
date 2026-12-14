@@ -56,13 +56,15 @@ const ExplorerRow = React.memo(({
     isSelected, 
     isActive, 
     onContextMenu, 
-    onClick 
+    onClick,
+    onOpen
 }: { 
     img: GalleryImage, 
     isSelected: boolean, 
     isActive: boolean, 
     onContextMenu: (e: React.MouseEvent) => void,
-    onClick: (e: React.MouseEvent) => void
+    onClick: (e: React.MouseEvent) => void,
+    onOpen: () => void
 }) => {
     return (
         <div 
@@ -108,7 +110,7 @@ const ExplorerRow = React.memo(({
              
              {/* Hover Actions */}
              <div className="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 bg-black/60 backdrop-blur rounded-lg p-1">
-                 <button className="p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white"><EyeIcon size={14}/></button>
+                 <button type="button" aria-label={`Open ${img.name}`} onClick={(event) => { event.stopPropagation(); onOpen(); }} className="p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white"><EyeIcon size={14}/></button>
              </div>
         </div>
     )
@@ -295,14 +297,8 @@ const ShutdownScreen = () => {
         setTimeout(() => {
             try {
                 window.close();
-                document.body.innerHTML = `
-                    <div style="height:100vh;width:100vw;background:#000;color:#333;display:flex;align-items:center;justify-content:center;font-family:monospace;flex-direction:column;gap:20px;">
-                        <div style="color:#ef4444;font-size:24px;">System Halted</div>
-                        <div style="font-size:12px;">It is now safe to close this window.</div>
-                    </div>
-                `;
             } catch (e) {
-                console.error("Shutdown failed", e);
+                console.error("Could not request window close", e);
             }
         }, 4500);
     }, []);
@@ -708,8 +704,26 @@ export const App: React.FC = () => {
 
   const handleReIndex = async () => {
       handleSound('click');
-      alert("Re-indexing metadata for " + images.length + " items...");
+      const eligible = images.filter(image => image.type === 'image');
+      let nextIndex = 0;
+      const refreshed = new Map<string, GalleryImage['metadata']>();
+      const worker = async () => {
+          while (nextIndex < eligible.length) {
+              const image = eligible[nextIndex++];
+              try {
+                  refreshed.set(image.id, await extractComfyMetadata(image.file));
+              } catch (error) {
+                  console.warn(`Could not re-index metadata for ${image.name}`, error);
+                  refreshed.set(image.id, undefined);
+              }
+          }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, eligible.length) }, () => worker()));
+      setImages(previous => previous.map(image => refreshed.has(image.id)
+          ? { ...image, metadata: refreshed.get(image.id) }
+          : image));
       handleSound('success');
+      alert(`Metadata re-index complete: ${eligible.length} image(s) checked.`);
   }
 
   const handleCreatePlaylist = () => {
@@ -1167,6 +1181,7 @@ export const App: React.FC = () => {
                                                         isActive={activeMetadataImage?.id === img.id}
                                                         onContextMenu={(e) => handleContextMenu(e, img.id)}
                                                         onClick={(e) => handleImageClick(e, img.id)}
+                                                        onOpen={() => setFullscreenImageId(img.id)}
                                                     />
                                                 ))}
                                             </div>
