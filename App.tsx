@@ -496,6 +496,10 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (settings.layout === 'minimal') setLeftSidebarOpen(false);
+  }, [settings.layout]);
+
+  useEffect(() => {
     // Viewport changes should adapt navigation, not overwrite the user's saved layout.
     if (viewportMode === 'mobile') {
         setLeftSidebarOpen(false);
@@ -1074,7 +1078,7 @@ export const App: React.FC = () => {
                     <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
                         {/* Left Sidebar (Same as before) */}
                         <AnimatePresence mode="wait">
-                            {leftSidebarOpen && settings.layout !== 'minimal' && (
+                            {leftSidebarOpen && (
                                 <motion.div 
                                     initial={{ width: 0, opacity: 0 }}
                                     animate={{ width: leftSidebarWidth, opacity: 1 }}
