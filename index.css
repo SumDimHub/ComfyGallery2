@@ -395,3 +395,87 @@ body.theme-golden-gate .glass-panel {
 body.theme-golden-gate .gallery-media-card:hover {
   border-color: var(--style-accent);
 }
+
+
+/* Platform-inspired visual treatments: distinct geometry, typography, and surface behavior. */
+/* iOS 27-inspired: soft layered glass, generous radii, and floating grouped surfaces. */
+body.theme-ios27 {
+  --radius: 1.35rem;
+  --glass-blur: 26px;
+  --border-color: color-mix(in srgb, var(--text-main) 13%, transparent);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+}
+body.theme-ios27 .glass-panel {
+  border-radius: 1.35rem;
+  box-shadow: 0 14px 36px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.07);
+}
+body.theme-ios27 .context-menu {
+  border-radius: 1.25rem;
+  padding: .55rem;
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+}
+body.theme-ios27 .context-menu-item { border-radius: .9rem; padding: .75rem 1rem; }
+
+/* macOS 27-inspired: compact desktop chrome, refined vibrancy, and restrained depth. */
+body.theme-macos27 {
+  --radius: .8rem;
+  --glass-blur: 24px;
+  --border-color: color-mix(in srgb, var(--text-main) 11%, transparent);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+body.theme-macos27 .glass-panel {
+  border-radius: .8rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.045);
+}
+body.theme-macos27 header.glass-panel {
+  border-radius: .8rem .8rem .55rem .55rem;
+}
+body.theme-macos27 .context-menu {
+  min-width: 205px;
+  border-radius: .7rem;
+  padding: .35rem;
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+body.theme-macos27 .context-menu-item { border-radius: .45rem; padding: .55rem .75rem; }
+
+/* Windows 11-inspired: Fluent geometry, Mica-like surfaces, and clear focus treatment. */
+body.theme-windows11 {
+  --radius: .5rem;
+  --glass-blur: 20px;
+  --border-color: color-mix(in srgb, var(--text-main) 12%, transparent);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+body.theme-windows11 .glass-panel {
+  border-radius: .55rem;
+  box-shadow: 0 6px 18px rgba(0,0,0,.09), inset 0 1px 0 rgba(255,255,255,.035);
+}
+body.theme-windows11 .context-menu {
+  min-width: 210px;
+  border-radius: .55rem;
+  padding: .3rem;
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+body.theme-windows11 .context-menu-item { border-radius: .3rem; padding: .55rem .7rem; }
+body.theme-windows11 button:focus-visible,
+body.theme-windows11 [role="button"]:focus-visible,
+body.theme-windows11 input:focus-visible,
+body.theme-windows11 select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Keep the platform treatments legible in Light mode as well as Dark/Auto. */
+body.mode-light.theme-ios27 .glass-panel,
+body.mode-light.theme-macos27 .glass-panel,
+body.mode-light.theme-windows11 .glass-panel {
+  box-shadow: 0 6px 22px rgba(20,30,45,.075), inset 0 1px 0 rgba(255,255,255,.8);
+}
+body.mode-light.theme-ios27 .context-menu,
+body.mode-light.theme-macos27 .context-menu,
+body.mode-light.theme-windows11 .context-menu {
+  background: rgba(248,250,253,.94);
+  border-color: rgba(20,30,45,.13);
+}
