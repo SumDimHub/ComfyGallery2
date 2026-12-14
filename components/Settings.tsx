@@ -9,6 +9,8 @@ import {
 import { AppSettings, VisualStyle } from '../types';
 import { readFileAsBase64 } from '../utils/fileHelpers';
 
+const APP_VERSION = '0.2.9';
+
 interface SettingsProps {
   onClose: () => void;
   settings: AppSettings;
@@ -505,6 +507,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                  <div className="flex flex-col items-center justify-center h-full text-[var(--text-dim)] space-y-4 opacity-50">
                     <Monitor size={48} />
                     <span className="text-lg font-medium">ComfyGallery 2</span>
+                    <span className="text-sm font-semibold text-[var(--text-main)]">Version {APP_VERSION}</span>
                     <span className="text-xs">Built for speed and aesthetics.</span>
                  </div>
             )}
