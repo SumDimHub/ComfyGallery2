@@ -247,23 +247,12 @@ body.theme-ios27 {
   background-image: radial-gradient(ellipse at 50% -25%, rgba(92,112,160,.18), transparent 60%);
 }
 body.theme-macos27 {
-  --bg-main: #17181d;
-  --bg-panel: 39, 41, 48;
-  --bg-card: 27, 29, 35;
-  --glass-blur: 28px;
-  --radius: 1.2rem;
-  --border-color: rgba(255,255,255,.13);
-  --overlay-color: 255,255,255;
-  --text-main: #f5f5f7;
-  --text-dim: rgba(245,245,247,.66);
-  background-image: radial-gradient(ellipse at 50% 0%, rgba(130,137,155,.18), transparent 62%);
-}
-body.theme-golden-gate {
+  /* Golden Gate is the macOS 27 visual identity, not a separate theme. */
   --bg-main: #101c27;
   --bg-panel: 25, 40, 52;
   --bg-card: 17, 29, 39;
-  --glass-blur: 20px;
-  --radius: 1.15rem;
+  --glass-blur: 28px;
+  --radius: 1.2rem;
   --border-color: rgba(202,220,229,.15);
   --overlay-color: 224, 231, 232;
   --text-main: #f1f5f6;
@@ -302,7 +291,6 @@ body.mode-light {
 }
 body.mode-light.theme-ios27,
 body.mode-light.theme-macos27,
-body.mode-light.theme-golden-gate,
 body.mode-light.theme-windows11 {
   --bg-card: 248,249,251;
 }
@@ -389,10 +377,10 @@ body.theme-minimal .glass-panel {
 
 .layout-minimal .gallery-media-card.border-primary { border-color: var(--accent); }
 
-body.theme-golden-gate .glass-panel {
+body.theme-macos27 .glass-panel {
   border-color: color-mix(in srgb, var(--style-accent) 22%, var(--border-color));
 }
-body.theme-golden-gate .gallery-media-card:hover {
+body.theme-macos27 .gallery-media-card:hover {
   border-color: var(--style-accent);
 }
 
