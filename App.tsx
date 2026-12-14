@@ -277,6 +277,113 @@ const ImageCard = React.memo(({
     );
 });
 
+// --- Native application exit transition ---
+const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
+    const [step, setStep] = useState(0);
+    const [progress, setProgress] = useState(8);
+
+    useEffect(() => {
+        const sequence = [
+            { label: "Preparing application exit", detail: "Finishing the current workspace session", progress: 28, time: 0 },
+            { label: "Releasing media previews", detail: "Cleaning up temporary gallery resources", progress: 68, time: 420 },
+            { label: "Closing ComfyGallery", detail: "Handing control to the native application", progress: 100, time: 840 },
+        ];
+        const timers = sequence.map((item, index) => window.setTimeout(() => {
+            setStep(index);
+            setProgress(item.progress);
+        }, item.time));
+
+        const exitTimer = window.setTimeout(async () => {
+            try {
+                await invoke('shutdown_app');
+            } catch (error) {
+                console.error('Native application shutdown failed', error);
+                onFailure();
+            }
+        }, 1320);
+
+        return () => {
+            timers.forEach(window.clearTimeout);
+            window.clearTimeout(exitTimer);
+        };
+    }, [onFailure]);
+
+    const current = [
+        { label: "Preparing application exit", detail: "Finishing the current workspace session" },
+        { label: "Releasing media previews", detail: "Cleaning up temporary gallery resources" },
+        { label: "Closing ComfyGallery", detail: "Handing control to the native application" },
+    ][step];
+
+    return (
+        <div className="fixed inset-0 z-[1000] flex min-h-screen w-screen items-center justify-center overflow-hidden bg-[#090b10] text-white select-none">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(56,112,150,0.18),transparent_48%),linear-gradient(145deg,#101722_0%,#090b10_58%,#07090d_100%)]" />
+            <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
+            <motion.div
+                initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 flex w-full max-w-[420px] flex-col items-center px-8"
+            >
+                <div className="relative mb-10 flex h-28 w-28 items-center justify-center">
+                    <motion.div
+                        className="absolute inset-0 rounded-[2rem] border border-sky-300/20"
+                        animate={{ rotate: 360, scale: [1, 1.045, 1] }}
+                        transition={{ rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 2.8, repeat: Infinity, ease: "easeInOut" } }}
+                    />
+                    <motion.div
+                        className="absolute inset-[9px] rounded-[1.55rem] border border-white/10 bg-white/[0.045] shadow-[0_12px_48px_rgba(0,0,0,.28)] backdrop-blur-xl"
+                        animate={{ opacity: [0.72, 1, 0.72] }}
+                        transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                    <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-200/15 bg-sky-300/[0.09] text-sky-200 shadow-[0_0_34px_rgba(56,189,248,.12)]">
+                        <Power size={27} strokeWidth={1.6} />
+                    </div>
+                    <motion.div
+                        className="absolute -inset-1 rounded-[2.35rem] border border-sky-200/10"
+                        animate={{ scale: [0.94, 1.08, 0.94], opacity: [0.22, 0.62, 0.22] }}
+                        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                </div>
+
+                <div className="mb-8 text-center">
+                    <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.34em] text-sky-200/65">ComfyGallery 2</div>
+                    <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-white">Until next time.</h1>
+                    <p className="mt-2 text-[13px] text-slate-400">Closing your creative workspace</p>
+                </div>
+
+                <div className="w-full rounded-2xl border border-white/[0.075] bg-white/[0.035] p-5 shadow-[0_18px_60px_rgba(0,0,0,.22)] backdrop-blur-xl">
+                    <div className="mb-3 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Exit sequence</span>
+                        <span className="font-mono text-[11px] tabular-nums text-sky-200">{progress}%</span>
+                    </div>
+                    <div className="h-[3px] overflow-hidden rounded-full bg-white/[0.08]">
+                        <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-200 shadow-[0_0_14px_rgba(56,189,248,.45)]"
+                            animate={{ width: `${progress}%` }}
+                            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                    </div>
+                    <div className="mt-5 flex min-h-[48px] items-start gap-3">
+                        <motion.div
+                            key={step}
+                            initial={{ scale: 0.6, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-300/10 text-sky-200"
+                        >
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        </motion.div>
+                        <motion.div key={current.label} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+                            <div className="text-[12px] font-medium text-slate-100">{current.label}</div>
+                            <div className="mt-1 text-[11px] text-slate-500">{current.detail}</div>
+                        </motion.div>
+                    </div>
+                </div>
+                <div className="mt-7 text-[9px] font-medium uppercase tracking-[0.24em] text-slate-600">Made for your ComfyUI library</div>
+            </motion.div>
+        </div>
+    );
+};
+
 type ViewType = 'folder' | 'favorites' | 'playlist';
 
 export const App: React.FC = () => {
@@ -285,7 +392,8 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
 
-  const isShuttingDownRef = useRef(false);
+  const [isShutdown, setIsShutdown] = useState(false);
+  const shutdownStartedRef = useRef(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [viewportMode, setViewportMode] = useState<'pc' | 'tablet' | 'mobile'>('pc');
   
@@ -620,22 +728,21 @@ export const App: React.FC = () => {
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => { if (event.target.files) await processFiles(Array.from(event.target.files) as File[]); if (fileInputRef.current) fileInputRef.current.value = ''; if (folderInputRef.current) folderInputRef.current.value = ''; };
-  const handleShutdown = async () => {
-    if (isShuttingDownRef.current) return;
-    isShuttingDownRef.current = true;
-
-    try {
-      // Release gallery-owned object URLs before asking the native host to exit.
+  const handleShutdown = () => {
+      if (shutdownStartedRef.current) return;
+      shutdownStartedRef.current = true;
+      handleSound('logout');
+      // Release gallery-owned object URLs before the native host exits.
       images.forEach(image => {
-        if (image.url?.startsWith('blob:')) URL.revokeObjectURL(image.url);
+          if (image.url?.startsWith('blob:')) URL.revokeObjectURL(image.url);
       });
-      await invoke('shutdown_app');
-    } catch (error) {
-      isShuttingDownRef.current = false;
-      console.error('Native application shutdown failed', error);
-      window.alert('ComfyGallery could not shut down cleanly. Please close the window using its title-bar close button.');
-    }
+      setIsShutdown(true);
   };
+  const handleShutdownFailure = useCallback(() => {
+      shutdownStartedRef.current = false;
+      setIsShutdown(false);
+      window.alert('ComfyGallery could not complete the native shutdown. Please use the window close button.');
+  }, []);
 
   const getContainerClass = () => {
       switch (settings.layout) {
@@ -839,6 +946,7 @@ export const App: React.FC = () => {
       window.addEventListener('keydown', handleGlobalKeyDown); return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [filteredImages, activeFullscreenImage, selectedImageIds]);
 
+  if (isShutdown) return <ShutdownScreen onFailure={handleShutdownFailure} />;
 
 
   return (
