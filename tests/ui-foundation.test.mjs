@@ -66,3 +66,19 @@ test('image comparison supports both slider and side-by-side layouts and exclude
   assert.match(viewer, /candidate\.id !== image\.id && candidate\.type === 'image'/);
   assert.match(viewer, /i\.id === compareImageId && i\.id !== image\.id && i\.type === 'image'/);
 });
+
+
+test('command palette supports searchable commands and keyboard navigation without a new dependency', () => {
+  const palette = fs.readFileSync(new URL('../components/CommandPalette.tsx', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const pkg = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  assert.ok(palette.includes("event.key.toLowerCase() === 'k'"));
+  assert.ok(palette.includes("event.key === 'ArrowDown'"));
+  assert.ok(palette.includes("event.key === 'ArrowUp'"));
+  assert.ok(palette.includes('role="dialog"'));
+  assert.ok(palette.includes('No matching commands'));
+  assert.ok(app.includes('<CommandPalette actions={'));
+  assert.ok(app.includes("id: 'refresh-library'"));
+  assert.ok(app.includes("id: 'reindex-metadata'"));
+  assert.doesNotMatch(pkg, /"cmdk"|"kbar"|"command-palette"/);
+});
