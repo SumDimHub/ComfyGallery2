@@ -123,18 +123,18 @@ test('glass controls and interactive glow reach the final rendered CSS rules', (
   assert.match(app, /'--ui-tint': settings\.uiTintStrength \/ 100/);
 });
 
-test('all five gallery layouts have distinct layout hooks and reverse resizing is mirrored', () => {
+test('all six selectable gallery layouts have distinct hooks and mirrored panel resizing is preserved', () => {
   const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
-  for (const layout of ['modern', 'full', 'compact', 'minimal', 'reverse']) {
+  for (const layout of ['right', 'left', 'modern', 'full', 'compact', 'minimal']) {
     assert.match(settings, new RegExp(`id: '${layout}'`));
   }
-  assert.match(app, /layout-\$\{settings\.layout\}/);
-  assert.match(css, /\.layout-full/);
-  assert.match(css, /\.layout-compact/);
-  assert.match(css, /\.layout-minimal/);
-  assert.match(app, /settings\.layout === 'reverse' \? 'left-0' : 'right-0'/);
+  assert.match(app, /layout-\\$\\{settings\\.layout\\}/);
+  assert.match(css, /\\.layout-full/);
+  assert.match(css, /\\.layout-compact/);
+  assert.match(css, /\\.layout-minimal/);
+  assert.match(app, /settings\\.layout === 'reverse' \\? 'left-0' : 'right-0'/);
+  assert.match(app, /\\(settings\\.layout === 'left' \\|\\| settings\\.layout === 'reverse'\\) \\? 'right-0' : 'left-0'/);
 });
-
 test('theme RGB card tokens are consumed as valid CSS colors and preserve body backgrounds', () => {
   assert.doesNotMatch(app, /bg-\[var\(--bg-card\)\]/);
   assert.match(app, /bg-\[rgb\(var\(--bg-card\)\)\]/);
