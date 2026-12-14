@@ -12,7 +12,7 @@ test('gallery flex regions allow nested scroll containers to shrink', () => {
 });
 
 test('advanced filters are exposed as an accessible expandable dialog', () => {
-  assert.match(app, /aria-label="Advanced filters" aria-expanded=\{showFilters\}/);
+  assert.match(app, /aria-label="Advanced filters"[\\s\\S]{0,120}aria-expanded=\{showFilters\}/);
   assert.match(app, /role="dialog" aria-label="Advanced filters"/);
 });
 
