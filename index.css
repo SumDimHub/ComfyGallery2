@@ -479,3 +479,112 @@ body.mode-light.theme-windows11 .context-menu {
   background: rgba(248,250,253,.94);
   border-color: rgba(20,30,45,.13);
 }
+
+
+/* Primary color choices: keep gradients clipped to a true circle, inside the selection ring. */
+.primary-color-swatch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 3px solid rgba(255,255,255,.22);
+  border-radius: 50%;
+  background: transparent;
+  opacity: .78;
+  transition: transform .16s ease, opacity .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.primary-color-swatch__fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  background-position: center;
+  background-size: cover;
+}
+.primary-color-swatch:hover { opacity: 1; transform: scale(1.06); }
+.primary-color-swatch.is-selected {
+  opacity: 1;
+  transform: scale(1.1);
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent-glow);
+}
+.primary-color-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* Layout choices use miniature workspace diagrams so each mode is immediately distinguishable. */
+.gallery-layout-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .8rem;
+  text-align: left;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  color: var(--text-dim);
+  background: rgba(255,255,255,.035);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.gallery-layout-option:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color)); background: rgba(255,255,255,.07); transform: translateY(-1px); }
+.gallery-layout-option.is-selected {
+  color: var(--text-main);
+  border: 2px solid var(--accent);
+  padding: calc(.8rem - 1px);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent), 0 8px 24px rgba(0,0,0,.18);
+}
+.gallery-layout-preview {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  height: 76px;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: .65rem;
+  background: #0b111d;
+}
+.gallery-layout-preview__sidebar,
+.gallery-layout-preview__inspector {
+  display: block;
+  flex: 0 0 14%;
+  border-radius: 3px;
+  background: rgba(148,163,184,.3);
+}
+.gallery-layout-preview__content {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  gap: 4px;
+}
+.gallery-layout-preview__content i {
+  display: block;
+  min-width: 0;
+  border-radius: 3px;
+  background: linear-gradient(145deg,rgba(56,189,248,.9),rgba(99,102,241,.55));
+}
+.gallery-layout-preview__content i:nth-child(2n) { background: linear-gradient(145deg,rgba(168,85,247,.75),rgba(56,189,248,.45)); }
+.gallery-layout-preview__content i:nth-child(3n) { background: rgba(148,163,184,.42); }
+.gallery-layout-preview--full { gap: 2px; padding: 3px; border-radius: .3rem; }
+.gallery-layout-preview--full .gallery-layout-preview__sidebar,
+.gallery-layout-preview--full .gallery-layout-preview__inspector { display: none; }
+.gallery-layout-preview--full .gallery-layout-preview__content { gap: 2px; }
+.gallery-layout-preview--compact .gallery-layout-preview__content { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
+.gallery-layout-preview--compact .gallery-layout-preview__sidebar,
+.gallery-layout-preview--compact .gallery-layout-preview__inspector { flex-basis: 10%; }
+.gallery-layout-preview--minimal .gallery-layout-preview__sidebar,
+.gallery-layout-preview--minimal .gallery-layout-preview__inspector { display: none; }
+.gallery-layout-preview--minimal .gallery-layout-preview__content { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.gallery-layout-preview--reverse { flex-direction: row-reverse; }
+.gallery-layout-option__title { font-size: .9rem; font-weight: 700; color: var(--text-main); }
+.gallery-layout-option__description { font-size: .72rem; line-height: 1.4; opacity: .78; }
+@media (prefers-reduced-motion: reduce) {
+  .primary-color-swatch, .gallery-layout-option { transition: none; }
+}
