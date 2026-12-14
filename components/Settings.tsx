@@ -18,8 +18,7 @@ interface SettingsProps {
 
 const VISUAL_STYLES: {id: VisualStyle, label: string, desc: string, color: string, icon?: React.ElementType}[] = [
     { id: 'ios27', label: 'iOS 27', desc: 'Refined layered glass and fluid controls', color: 'bg-[#1c1c1e]', icon: Smartphone },
-    { id: 'macos27', label: 'macOS 27', desc: 'Golden-hour translucency and desktop depth', color: 'bg-[#24252b]', icon: Command },
-    { id: 'golden-gate', label: 'Golden Gate', desc: 'Bay fog, deep slate, and bridge-orange accents', color: 'bg-[#18232d]', icon: Palette },
+    { id: 'macos27', label: 'macOS 27 · Golden Gate', desc: 'Apple’s Golden Gate design language: layered translucency, foggy slate, and warm bridge-orange accents', color: 'bg-[#152b3a]', icon: Command },
     { id: 'windows11', label: 'Windows 11', desc: 'Mica-inspired surfaces and clear hierarchy', color: 'bg-[#202733]', icon: AppWindow },
     { id: 'oled', label: 'True Black OLED', desc: 'Pixel-black surfaces with restrained borders', color: 'bg-black' },
     { id: 'minimal', label: 'Minimal', desc: 'Quiet, flat surfaces and reduced decoration', color: 'bg-white border-2 border-black' },
@@ -189,7 +188,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <label className="text-lg font-bold text-[var(--text-main)]">Visual Style</label>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {VISUAL_STYLES.map(t => {
-                                const isSelected = settings.visualStyle === t.id;
+                                const isSelected = settings.visualStyle === t.id || (t.id === 'macos27' && settings.visualStyle === 'golden-gate');
                                 const activeClass = 'border-purple-500 bg-purple-500/10 text-purple-400 shadow-[0_0_15px_rgba(147,51,234,0.3)]';
                                 const inactiveClass = 'border-white/10 hover:border-white/30 bg-white/5 text-[var(--text-dim)]';
                                 const Icon = t.icon;
