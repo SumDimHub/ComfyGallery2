@@ -595,3 +595,119 @@ html, body, #root {
 .gallery-layout-preview--right { flex-direction: row; }
 .gallery-layout-preview--left { flex-direction: row-reverse; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+
+/* --- Motion + workspace refinement --- */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 230ms;
+  --motion-panel: 360ms;
+  --motion-ease: cubic-bezier(.2,.75,.25,1);
+  --motion-enter: cubic-bezier(.16,1,.3,1);
+}
+button, [role="button"], .glass-panel, .gallery-media-card, .gallery-list-row {
+  transition-timing-function: var(--motion-ease);
+}
+button {
+  transform: translateZ(0);
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+button:active:not(:disabled) { transform: scale(.965); }
+button:disabled { cursor: not-allowed; opacity: .48; }
+.app-header {
+  min-height: 68px;
+  padding-inline: clamp(12px, 1.5vw, 24px);
+  gap: clamp(10px, 1.2vw, 20px);
+  box-shadow: 0 12px 34px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.045);
+}
+.app-header > div { min-width: 0; }
+.app-header input[type="text"] { min-height: 42px; }
+.app-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: rgba(var(--bg-panel), .58);
+}
+.app-toolbar > button {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  position: relative;
+}
+.app-toolbar > button:hover { transform: translateY(-1px); }
+.app-toolbar > button[title="Shutdown"] { margin-left: 3px; }
+.app-toolbar > button[title="Shutdown"]:hover { box-shadow: 0 0 18px rgba(239,68,68,.16); }
+.app-toolbar > div[aria-hidden="true"] { height: 22px; opacity: .7; }
+.gallery-media-card {
+  transform: translateZ(0);
+  transition:
+    transform 260ms var(--motion-enter),
+    border-color 180ms ease,
+    box-shadow 260ms var(--motion-ease),
+    background-color 180ms ease;
+}
+.gallery-media-card:hover { transform: translateY(-3px) scale(1.006); }
+.gallery-media-card:active { transform: scale(.992); }
+.gallery-list-row { transition: background-color 150ms ease, padding-left 180ms var(--motion-ease); }
+.gallery-list-row:hover { padding-left: 18px; }
+.glass-panel { transition: border-radius 260ms var(--motion-ease), background-color 220ms ease, border-color 220ms ease, box-shadow 260ms ease; }
+.context-menu { animation: cg-menu-in 170ms var(--motion-enter) both; transform-origin: top left; }
+@keyframes cg-menu-in { from { opacity: 0; transform: translateY(-7px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.app-toolbar button:focus-visible, .app-header button:focus-visible { outline-offset: 3px; }
+
+/* Layout presets are real workspace modes, not just different gaps. */
+.layout-right .app-header, .layout-left .app-header { border-radius: 20px; }
+.layout-right .gallery-grid-layout { padding: 24px 26px 112px; column-gap: 20px !important; }
+.layout-left .gallery-grid-layout { padding: 24px 26px 112px; column-gap: 20px !important; }
+.layout-modern { --workspace-gap: 14px; }
+.layout-modern .app-header { min-height: 72px; border-radius: 22px; }
+.layout-modern .glass-panel { border-radius: 22px; }
+.layout-modern .gallery-grid-layout { padding: 28px 30px 116px; column-gap: 24px !important; }
+.layout-modern .gallery-media-card { border-radius: 18px; }
+.layout-full .app-header { border-radius: 0; box-shadow: none; border-inline: 0; border-top: 0; }
+.layout-full .gallery-grid-layout { padding: 18px 20px 104px; column-gap: 14px !important; }
+.layout-compact .app-header { min-height: 54px; padding-inline: 10px; border-radius: 12px; }
+.layout-compact .app-toolbar { padding: 3px; border-radius: 12px; }
+.layout-compact .app-toolbar > button { width: 32px; height: 32px; min-width: 32px; }
+.layout-compact .gallery-grid-layout { padding: 12px 14px 92px; column-gap: 10px !important; }
+.layout-compact .gallery-media-card { border-radius: 9px; }
+.layout-compact .gallery-list-row { font-size: 12px; padding-block: 6px; }
+.layout-minimal .app-header { min-height: 58px; border-radius: 12px; box-shadow: none; background: rgba(var(--bg-panel), .96); backdrop-filter: none; }
+.layout-minimal .app-toolbar { background: transparent; border-color: transparent; padding: 0; }
+.layout-minimal .app-toolbar > button { border-radius: 8px; }
+.layout-minimal .gallery-grid-layout { padding: 18px 20px 100px; column-gap: 16px !important; }
+.layout-minimal .gallery-media-card { border-radius: 6px; box-shadow: none !important; }
+.layout-minimal .gallery-list-row { border-radius: 0; }
+.layout-minimal .gallery-list-row .text-sm { font-weight: 500; }
+
+/* Visual style-specific motion and control geometry. */
+body.theme-ios27 .app-toolbar { border-radius: 999px; padding: 6px; background: rgba(var(--bg-panel), .62); backdrop-filter: blur(28px) saturate(165%); }
+body.theme-ios27 .app-toolbar > button { border-radius: 999px; }
+body.theme-macos27 .app-toolbar { border-radius: 12px; background: rgba(var(--bg-panel), .72); }
+body.theme-macos27 .app-toolbar > button { border-radius: 8px; }
+body.theme-windows11 .app-toolbar { border-radius: 10px; background: rgba(var(--bg-panel), .7); }
+body.theme-windows11 .app-toolbar > button { border-radius: 7px; }
+body.theme-oled .app-toolbar { background: #050505; border-color: rgba(255,255,255,.18); }
+body.theme-minimal .app-toolbar { box-shadow: none; }
+
+/* Motion remains polished without fighting accessibility preferences. */
+@media (prefers-reduced-motion: reduce) {
+  button, .app-toolbar > button, .gallery-media-card, .gallery-list-row, .glass-panel, .context-menu {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transform: none !important;
+  }
+}
