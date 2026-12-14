@@ -1,6 +1,6 @@
 use gpui::{
     App, AppContext, Bounds, Context, IntoElement, ParentElement, QuitMode, Render,
-    StatefulInteractiveElement, Styled, TaskExt, Window, WindowBounds, WindowOptions,
+    InteractiveElement, StatefulInteractiveElement, Styled, TaskExt, Window, WindowBounds, WindowOptions,
     div, px, rgb, size,
 };
 use gpui_platform::application;
@@ -124,7 +124,7 @@ impl Render for GalleryPrototype {
                             .flex()
                             .items_center()
                             .gap_3()
-                            .child(div().text_lg().font_semibold().child("ComfyGallery"))
+                            .child(div().text_lg().child("ComfyGallery"))
                             .child(div().text_xs().text_color(rgb(0x8793a4)).child("NATIVE RUST EXPERIMENT")),
                     )
                     .child(div().text_sm().text_color(rgb(0x8793a4)).child("Read-only sample gallery")),
@@ -193,7 +193,7 @@ impl Render for GalleryPrototype {
                             .border_l_1()
                             .border_color(rgb(0x2a303a))
                             .child(div().text_xs().text_color(rgb(0x8793a4)).child("INSPECTOR"))
-                            .child(div().text_sm().font_medium().child("Selection"))
+                            .child(div().text_sm().child("Selection"))
                             .child(div().text_sm().text_color(rgb(0xaebbd0)).child(selected_text))
                             .child(div().text_xs().text_color(rgb(0x8793a4)).child("Metadata and preview loading will be added after the UI benchmark baseline.")),
                     ),
