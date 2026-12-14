@@ -96,3 +96,16 @@ test('metadata inspector exposes bounded copy and JSON export actions without ba
   assert.match(app, /URL\.revokeObjectURL\(url\)/);
   assert.match(app, /useMemo\(\(\) => \{[\s\S]{0,300}parseComfyMetadata/);
 });
+
+
+test('ComfyUI metadata parser supports classic and modular sampler graphs', () => {
+  const helpers = fs.readFileSync(new URL('../utils/fileHelpers.ts', import.meta.url), 'utf8');
+  assert.match(helpers, /type === 'ksampler' \|\| type === 'ksampleradvanced'/);
+  assert.match(helpers, /includes\('randomnoise'\)/);
+  assert.match(helpers, /includes\('cfgguider'\)/);
+  assert.match(helpers, /includes\('flux2scheduler'\)/);
+  assert.match(helpers, /includes\('ksamplerselect'\)/);
+  assert.match(helpers, /definitions\?\.subgraphs/);
+  assert.match(helpers, /includes\('primitivestring'\)/);
+  assert.match(helpers, /Only populate negative when a second distinct text value is actually present/);
+});
