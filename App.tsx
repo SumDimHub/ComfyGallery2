@@ -211,7 +211,7 @@ const ImageCard = React.memo(({
                 ${layout === 'compact' ? 'rounded-md mb-2' : layout === 'minimal' ? 'rounded-lg mb-3' : layout === 'full' ? 'rounded-none mb-4' : 'rounded-[1rem] mb-4'}
                 ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
-                bg-[var(--bg-card)]
+                bg-[rgb(var(--bg-card))]
                 ${hardwareAcceleration ? 'transform-gpu translate-z-0' : ''}
                 overflow-hidden
                 ${offscreenRendering ? 'offscreen-rendering' : ''}
@@ -880,7 +880,7 @@ export const App: React.FC = () => {
 
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg-main)] overflow-hidden">
+    <div className="fixed inset-0 flex items-center justify-center bg-transparent overflow-hidden">
         {/* Changed overflow-hidden to overflow-visible here to allow shadows to bleed */}
         <div 
             className={`flex flex-col ${settings.layout === 'full' ? 'p-0' : 'p-3'} text-[var(--text-main)] overflow-visible transition-all duration-300 ease-in-out w-full h-full layout-${settings.layout} ${getContainerClass()}`}
