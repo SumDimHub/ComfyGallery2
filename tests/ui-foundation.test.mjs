@@ -21,3 +21,15 @@ test('scrollbars remain visible and theme surfaces have explicit light and OLED 
   assert.match(css, /body\.theme-light, body\.theme-minimal \{ background-image: none; color-scheme: light; \}/);
   assert.match(css, /body\.theme-oled \{ background-image: none; color-scheme: dark; \}/);
 });
+
+test('list preview action is wired and metadata re-index performs real work', () => {
+  assert.match(app, /onOpen=\{\(\) => setFullscreenImageId\(img\.id\)\}/);
+  assert.match(app, /await extractComfyMetadata\(image\.file\)/);
+  assert.doesNotMatch(app, /document\.body\.innerHTML/);
+});
+
+test('audio module does not instantiate Web Audio during import', () => {
+  const sound = fs.readFileSync(new URL('../utils/soundUtils.ts', import.meta.url), 'utf8');
+  assert.match(sound, /let audioContext: AudioContext \| null = null/);
+  assert.match(sound, /if \(!AudioContextConstructor\) return null/);
+});
