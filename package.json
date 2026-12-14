@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
     "privacy:check": "node scripts/check-privacy.mjs",
-    "test:security": "node --test tests/*.test.mjs"
+    "test:security": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
