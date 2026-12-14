@@ -101,12 +101,15 @@ test('theme mode and visual style are independent settings', () => {
 test('visual style catalog includes the requested modern platform identities', () => {
   const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
   assert.match(settings, /label: 'iOS 27'/);
-  assert.match(settings, /label: 'macOS 27'/);
-  assert.match(settings, /label: 'Golden Gate'/);
+  assert.match(settings, /label: 'macOS 27 · Golden Gate'/);
+  assert.doesNotMatch(settings, /id: 'golden-gate'/);
+  assert.match(css, /body\.theme-macos27 \{[\s\S]*--style-accent: #e07a45/);
+  assert.doesNotMatch(css, /theme-golden-gate/);
   assert.match(settings, /label: 'Windows 11'/);
   assert.match(settings, /label: 'True Black OLED'/);
   assert.match(settings, /label: 'Minimal'/);
-  assert.match(app, /theme-\$\{settings\.visualStyle\} mode-\$\{resolvedMode\}/);
+  assert.match(app, /settings\.visualStyle === 'golden-gate' \? 'macos27' : settings\.visualStyle/);
+  assert.match(app, /theme-\$\{activeVisualStyle\} mode-\$\{resolvedMode\}/);
 });
 
 test('glass controls and interactive glow reach the final rendered CSS rules', () => {
