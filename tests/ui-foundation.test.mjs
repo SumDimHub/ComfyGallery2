@@ -38,3 +38,31 @@ test('refresh rebuilds preview URLs and releases old object URLs', () => {
   assert.match(app, /if \(image\.url\) URL\.revokeObjectURL\(image\.url\)/);
   assert.match(app, /url: URL\.createObjectURL\(image\.file\)/);
 });
+
+
+test('off-screen rendering setting accurately controls content-visibility instead of claiming DOM virtualization', () => {
+  const types = fs.readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  assert.match(types, /offscreenRendering: boolean/);
+  assert.doesNotMatch(types, /virtualScrolling/);
+  assert.match(app, /offscreenRendering=\{settings\.offscreenRendering\}/);
+  assert.match(css, /\.gallery-media-card\.offscreen-rendering \{ content-visibility: auto;/);
+  assert.match(settings, /does not remove gallery items from the DOM/);
+});
+
+test('remote access and persistent folder linking are not represented as working features without native support', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  const types = fs.readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(settings, /Listening on Tailscale interface/);
+  assert.match(settings, /Remote access is not enabled in this build/);
+  assert.doesNotMatch(settings, /Link Folder/);
+  assert.doesNotMatch(types, /tailscaleShare|defaultOutputFolder/);
+});
+
+test('image comparison supports both slider and side-by-side layouts and excludes self/video comparisons', () => {
+  const viewer = fs.readFileSync(new URL('../components/ImageViewer.tsx', import.meta.url), 'utf8');
+  assert.match(viewer, /comparisonType === 'side-by-side'/);
+  assert.match(viewer, /setComparisonType\('side-by-side'\)/);
+  assert.match(viewer, /candidate\.id !== image\.id && candidate\.type === 'image'/);
+  assert.match(viewer, /i\.id === compareImageId && i\.id !== image\.id && i\.type === 'image'/);
+});
