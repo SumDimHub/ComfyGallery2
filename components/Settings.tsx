@@ -235,13 +235,17 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Palette size={16} /> Primary UI Color</label>
                         <div className="flex flex-wrap gap-4">
                             {COLORS.map(c => (
-                                <button 
-                                    key={c.id} 
-                                    onClick={() => onUpdateSettings({...settings, primaryColor: c.id})} 
-                                    className={`w-12 h-12 rounded-full transition-all border-4 ${settings.primaryColor === c.id ? 'scale-110 border-white shadow-glow' : 'border-white/10 opacity-50 hover:opacity-100 hover:scale-105'}`} 
-                                    style={{ background: c.color }} 
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    onClick={() => onUpdateSettings({...settings, primaryColor: c.id})}
+                                    className={`primary-color-swatch ${settings.primaryColor === c.id ? 'is-selected' : ''}`}
+                                    aria-label={`Use ${c.id} as the primary UI color`}
+                                    aria-pressed={settings.primaryColor === c.id}
                                     title={c.id}
-                                />
+                                >
+                                    <span className="primary-color-swatch__fill" style={{ background: c.color }} />
+                                </button>
                             ))}
                         </div>
                     </div>
@@ -270,9 +274,22 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                             </div>
                         
                             {LAYOUTS.map(l => (
-                                <button key={l.id} onClick={() => onUpdateSettings({...settings, layout: l.id as any})} className={`p-4 border rounded-2xl transition-all text-left flex flex-col gap-1 ${settings.layout === l.id ? 'border-primary bg-primary/10 text-[var(--text-main)]' : 'border-white/10 bg-white/5 text-[var(--text-dim)] hover:border-white/30'}`}>
-                                    <span className="font-bold text-sm">{l.label}</span>
-                                    <span className="text-xs opacity-60">{l.desc}</span>
+                                <button
+                                    key={l.id}
+                                    type="button"
+                                    onClick={() => onUpdateSettings({...settings, layout: l.id as any})}
+                                    aria-pressed={settings.layout === l.id}
+                                    className={`gallery-layout-option ${settings.layout === l.id ? 'is-selected' : ''}`}
+                                >
+                                    <span className={`gallery-layout-preview gallery-layout-preview--${l.id}`} aria-hidden="true">
+                                        <span className="gallery-layout-preview__sidebar" />
+                                        <span className="gallery-layout-preview__content">
+                                            <i /><i /><i /><i /><i /><i />
+                                        </span>
+                                        <span className="gallery-layout-preview__inspector" />
+                                    </span>
+                                    <span className="gallery-layout-option__title">{l.label}</span>
+                                    <span className="gallery-layout-option__description">{l.desc}</span>
                                 </button>
                             ))}
                         </div>
