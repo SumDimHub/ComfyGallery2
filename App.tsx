@@ -860,7 +860,7 @@ export const App: React.FC = () => {
         >
             
             {/* Floating Header - Using Grid to fix overlap */}
-            <header className={`h-16 shrink-0 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center px-4 gap-4 z-30 relative glass-panel overflow-visible ${getPanelClass()}`} data-tauri-drag-region>
+            <header className={`app-header h-16 shrink-0 grid grid-cols-[auto_minmax(260px,1fr)_auto] md:grid-cols-[minmax(180px,1fr)_minmax(320px,680px)_minmax(240px,1fr)] items-center px-4 gap-4 z-30 relative glass-panel overflow-visible ${getPanelClass()}`} data-tauri-drag-region>
                 {/* Left Section */}
                 <div className="flex items-center gap-4 pointer-events-auto relative z-10 justify-self-start min-w-0">
                     <button onClick={() => setLeftSidebarOpen(!leftSidebarOpen)} className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-dim)] hover:text-[var(--text-main)] transition shadow-sm border border-transparent hover:border-white/5 hover-glow shrink-0">
@@ -996,7 +996,7 @@ export const App: React.FC = () => {
 
                 {/* Right Section: Tools (Same as before) */}
                 <div className="flex items-center gap-2 pointer-events-auto relative z-10 justify-end justify-self-end min-w-0 col-start-3">
-                    <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+                    <div className="app-toolbar flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0" aria-label="Workspace tools">
                         {/* ... Existing buttons ... */}
                         <button onClick={() => setSettings({...settings, nsfwBlur: !settings.nsfwBlur})} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow shrink-0 ${settings.nsfwBlur ? 'bg-red-500/20 text-red-500 border-red-500/30' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10'}`} title="Toggle NSFW Blur">
                             <EyeIcon size={20} />
