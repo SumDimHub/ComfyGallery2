@@ -697,8 +697,11 @@ export const App: React.FC = () => {
   // --- Handlers (Existing) ---
   const handleRefreshLibrary = () => {
       handleSound('click');
-      if (confirm("Reload all items? This clears current view caches.")) {
-          setImages(prev => prev.map(img => ({...img, url: img.url || URL.createObjectURL(img.file)})));
+      if (confirm("Rebuild media preview URLs? The gallery will briefly reload its previews.")) {
+          setImages(previous => previous.map(image => {
+              if (image.url) URL.revokeObjectURL(image.url);
+              return { ...image, url: URL.createObjectURL(image.file) };
+          }));
       }
   };
 
