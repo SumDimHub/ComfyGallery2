@@ -67,7 +67,7 @@ body.theme-light .glass-panel {
 }
 
 /* Visual Styles */
-body.theme-ios18 { 
+body.theme-ios27 { 
     --bg-main: #000000; 
     --bg-panel: 28, 28, 30; 
     --radius: 1.75rem; 
@@ -78,7 +78,7 @@ body.theme-ios18 {
     --text-shadow: 0 1px 2px rgba(0,0,0,0.5);
 }
 
-body.theme-macos {
+body.theme-macos27 {
     --bg-main: #1e1e1e; 
     --bg-panel: 40, 40, 40;
     --glass-blur: 50px;
@@ -200,7 +200,7 @@ body.theme-minimal .glass-panel {
 /* ComfyGallery 2.0 — refined, low-overhead interface */
 :root { --bg-main:#080b14; --bg-panel:16,22,36; --bg-card:12,17,29; --accent:#38bdf8; --accent-bg:linear-gradient(135deg,#22d3ee 0%,#6366f1 58%,#a855f7 100%); --accent-glow:rgba(56,189,248,.22); --border-color:rgba(148,163,184,.14); --glass-blur:12px; --radius:1.1rem; --text-shadow:none; }
 body { background-color:var(--bg-main); background-image:radial-gradient(ellipse at 50% -25%,rgba(37,99,235,.12),transparent 58%); background-attachment:scroll; text-shadow:none; }
-body.theme-ios18,body.theme-macos,body.theme-windows11 { --glass-blur:14px; }
+body.theme-ios27,body.theme-macos27,body.theme-windows11 { --glass-blur:14px; }
 .glass-panel { background-color:rgba(var(--bg-panel),.88); -webkit-backdrop-filter:blur(var(--glass-blur)); backdrop-filter:blur(var(--glass-blur)); border-color:var(--border-color); border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,.12); transition:background-color .16s ease,border-color .16s ease; }
 .custom-scrollbar { scrollbar-gutter:stable; overscroll-behavior:contain; }
 ::-webkit-scrollbar { width:6px;height:6px; } ::-webkit-scrollbar-thumb { background:rgba(148,163,184,.24);border-radius:99px; } ::-webkit-scrollbar-thumb:hover { background:rgba(148,163,184,.42); }
@@ -228,8 +228,163 @@ body { overflow: hidden; }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.62); border: 2px solid transparent; background-clip: padding-box; }
 body.theme-light, body.theme-minimal { background-image: none; color-scheme: light; }
 body.theme-oled { background-image: none; color-scheme: dark; }
-body.theme-dark, body.theme-ios18, body.theme-macos, body.theme-windows11 { color-scheme: dark; }
+body.theme-dark, body.theme-ios27, body.theme-macos27, body.theme-windows11 { color-scheme: dark; }
 body.theme-light .glass-panel { background-color: rgba(255,255,255,.92); border-color: rgba(15,23,42,.12); }
 body.theme-minimal .glass-panel { background-color: rgba(255,255,255,.98); border-color: rgba(15,23,42,.2); }
 body.theme-oled .glass-panel { background-color: rgba(0,0,0,.98); backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (max-width: 900px) { .custom-scrollbar::-webkit-scrollbar, ::-webkit-scrollbar { width: 7px; height: 7px; } }
+
+
+/* Theme system v2: visual identity and color mode are independent. */
+body.theme-ios27 {
+  --bg-main: #0b0d12;
+  --bg-panel: 28, 30, 38;
+  --bg-card: 17, 19, 26;
+  --glass-blur: 22px;
+  --radius: 1.45rem;
+  --border-color: rgba(255,255,255,.12);
+  --overlay-color: 255,255,255;
+  --text-main: #f7f7fb;
+  --text-dim: rgba(235,235,245,.64);
+  background-image: radial-gradient(ellipse at 50% -25%, rgba(92,112,160,.18), transparent 60%);
+}
+body.theme-macos27 {
+  --bg-main: #17181d;
+  --bg-panel: 39, 41, 48;
+  --bg-card: 27, 29, 35;
+  --glass-blur: 28px;
+  --radius: 1.2rem;
+  --border-color: rgba(255,255,255,.13);
+  --overlay-color: 255,255,255;
+  --text-main: #f5f5f7;
+  --text-dim: rgba(245,245,247,.66);
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(130,137,155,.18), transparent 62%);
+}
+body.theme-golden-gate {
+  --bg-main: #101c27;
+  --bg-panel: 25, 40, 52;
+  --bg-card: 17, 29, 39;
+  --glass-blur: 20px;
+  --radius: 1.15rem;
+  --border-color: rgba(202,220,229,.15);
+  --overlay-color: 224, 231, 232;
+  --text-main: #f1f5f6;
+  --text-dim: rgba(216,228,233,.68);
+  --style-accent: #e07a45;
+  background-image: radial-gradient(ellipse at 80% 0%, rgba(224,122,69,.13), transparent 42%), linear-gradient(160deg,#152b3a,#0b151f 70%);
+}
+body.theme-windows11 {
+  --bg-main: #141b25;
+  --bg-panel: 31, 41, 55;
+  --bg-card: 22, 30, 42;
+  --glass-blur: 18px;
+  --radius: .95rem;
+  --border-color: rgba(210,225,245,.12);
+  --overlay-color: 220,232,246;
+  --text-main: #f4f7fb;
+  --text-dim: rgba(220,230,242,.68);
+  background-image: radial-gradient(ellipse at 50% -20%,rgba(74,132,196,.18),transparent 60%);
+}
+
+/* Mode is applied after the selected visual style, so every style supports Light/Dark/Auto. */
+body.mode-dark { color-scheme: dark; }
+body.mode-light {
+  --bg-main: #f1f3f6;
+  --bg-panel: 255,255,255;
+  --bg-card: 255,255,255;
+  --text-main: #18202b;
+  --text-dim: rgba(24,32,43,.66);
+  --border-color: rgba(24,32,43,.13);
+  --overlay-color: 0,0,0;
+  --text-shadow: none;
+  --ui-opacity: .94;
+  background-color: var(--bg-main);
+  background-image: none;
+  color-scheme: light;
+}
+body.mode-light.theme-ios27,
+body.mode-light.theme-macos27,
+body.mode-light.theme-golden-gate,
+body.mode-light.theme-windows11 {
+  --bg-card: 248,249,251;
+}
+body.mode-light.theme-oled {
+  --bg-main: #f5f5f5;
+  --bg-panel: 255,255,255;
+  --bg-card: 255,255,255;
+}
+body.mode-light.theme-minimal {
+  --bg-main: #ffffff;
+  --bg-panel: 255,255,255;
+  --bg-card: 248,248,248;
+  --border-color: rgba(0,0,0,.16);
+  --text-main: #111111;
+  --text-dim: #555555;
+}
+body.mode-dark.theme-oled {
+  --bg-main: #000000;
+  --bg-panel: 0,0,0;
+  --bg-card: 0,0,0;
+  --border-color: rgba(255,255,255,.18);
+  --glass-blur: 0px;
+  background-image: none;
+}
+body.mode-dark.theme-minimal {
+  --bg-main: #111315;
+  --bg-panel: 24,26,29;
+  --bg-card: 20,22,25;
+  --border-color: rgba(255,255,255,.16);
+  --text-main: #f4f4f4;
+  --text-dim: rgba(255,255,255,.62);
+}
+body.mode-light .glass-panel,
+body.mode-light.theme-minimal .glass-panel {
+  border-color: var(--border-color);
+  box-shadow: 0 5px 18px rgba(20,30,45,.07);
+}
+body.mode-dark.theme-minimal .glass-panel {
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+}
+
+/* Glass controls now drive the actual panel surface. */
+.glass-panel {
+  background-color: color-mix(
+    in srgb,
+    rgba(var(--bg-panel), var(--ui-opacity, .88)),
+    rgba(var(--overlay-color), .3) calc(var(--ui-tint, 0) * 100%)
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+body.theme-oled.mode-dark .glass-panel {
+  background-color: rgba(0,0,0,var(--ui-opacity,1));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.theme-minimal .glass-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Layout presets have visibly distinct density and panel treatment. */
+.layout-full { padding: 0 !important; }
+.layout-full .glass-panel { border-radius: 0 !important; }
+.layout-full .gallery-grid-layout { padding: 1rem 1.25rem 6rem; }
+.layout-compact .gallery-grid-layout { padding: .75rem .85rem 5rem; }
+.layout-compact .glass-panel { border-radius: .65rem; }
+.layout-minimal .gallery-grid-layout { padding: 1.25rem 1.5rem 5.5rem; }
+.layout-minimal .glass-panel { box-shadow: none; }
+.layout-minimal .gallery-media-card { border-color: transparent; }
+.layout-reverse .gallery-grid-layout { direction: ltr; }
+
+/* Restore the selected interactive glow; keep it restrained and motion-safe. */
+.hover-glow { transition: box-shadow .16s ease, border-color .16s ease, background-color .16s ease, transform .16s ease; }
+.hover-glow:hover {
+  box-shadow: 0 0 var(--glow-strength, 0px) var(--accent-glow);
+  transform: var(--hover-transform, none);
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hover-glow, .hover-glow:hover { transform: none !important; }
+}
