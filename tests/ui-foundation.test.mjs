@@ -82,3 +82,49 @@ test('command palette supports searchable commands and keyboard navigation witho
   assert.ok(app.includes("id: 'reindex-metadata'"));
   assert.doesNotMatch(pkg, /"cmdk"|"kbar"|"command-palette"/);
 });
+
+
+test('theme mode and visual style are independent settings', () => {
+  const types = fs.readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  assert.match(types, /export type ThemeMode = 'light' \| 'dark' \| 'auto'/);
+  assert.match(types, /export type VisualStyle = 'ios27' \| 'macos27' \| 'golden-gate' \| 'windows11' \| 'oled' \| 'minimal'/);
+  assert.match(types, /themeMode: ThemeMode;[\s\S]{0,80}visualStyle: VisualStyle;/);
+  assert.match(settings, /themeMode: 'light'/);
+  assert.match(settings, /themeMode: 'dark'/);
+  assert.match(settings, /themeMode: 'auto'/);
+  assert.match(settings, /visualStyle: t\.id/);
+  assert.doesNotMatch(app, /settings\.theme\b/);
+  assert.doesNotMatch(settings, /settings\.theme\b/);
+});
+
+test('visual style catalog includes the requested modern platform identities', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /label: 'iOS 27'/);
+  assert.match(settings, /label: 'macOS 27'/);
+  assert.match(settings, /label: 'Golden Gate'/);
+  assert.match(settings, /label: 'Windows 11'/);
+  assert.match(settings, /label: 'True Black OLED'/);
+  assert.match(settings, /label: 'Minimal'/);
+  assert.match(app, /theme-\$\{settings\.visualStyle\} mode-\$\{resolvedMode\}/);
+});
+
+test('glass controls and interactive glow reach the final rendered CSS rules', () => {
+  assert.match(css, /rgba\(var\(--bg-panel\), var\(--ui-opacity, \.88\)\)/);
+  assert.match(css, /var\(--ui-tint, 0\) \* 100%/);
+  assert.match(css, /\.hover-glow:hover \{[\s\S]*box-shadow: 0 0 var\(--glow-strength/);
+  assert.match(app, /'--ui-opacity': settings\.uiTransparency \/ 100/);
+  assert.match(app, /'--ui-tint': settings\.uiTintStrength \/ 100/);
+});
+
+test('all five gallery layouts have distinct layout hooks and reverse resizing is mirrored', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  for (const layout of ['modern', 'full', 'compact', 'minimal', 'reverse']) {
+    assert.match(settings, new RegExp(`id: '${layout}'`));
+  }
+  assert.match(app, /layout-\$\{settings\.layout\}/);
+  assert.match(css, /\.layout-full/);
+  assert.match(css, /\.layout-compact/);
+  assert.match(css, /\.layout-minimal/);
+  assert.match(app, /settings\.layout === 'reverse' \? 'left-0' : 'right-0'/);
+});
