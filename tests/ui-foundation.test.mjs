@@ -135,6 +135,13 @@ test('all six selectable gallery layouts have distinct hooks and mirrored panel 
   assert.match(app, /\(settings\.layout === 'left' \|\| settings\.layout === 'reverse'\) \? 'left-0' : 'right-0'/);
   assert.match(app, /\(settings\.layout === 'left' \|\| settings\.layout === 'reverse'\) \? 'right-0' : 'left-0'/);
 });
+test('Windows 11 header avoids paint containment that can create a black compositing strip', () => {
+  const headerRules = css.slice(css.indexOf('/* Windows 11 / WebView2 header stability.'), css.indexOf('/* Settings layout diagrams'));
+  assert.match(headerRules, /background-color: rgb\(var\(--bg-panel\)\)/);
+  assert.match(headerRules, /border-bottom: 1px solid var\(--border-color\)/);
+  assert.doesNotMatch(headerRules, /contain:\s*paint|backface-visibility|isolation:\s*isolate|box-shadow:/);
+});
+
 test('theme RGB card tokens are consumed as valid CSS colors and preserve body backgrounds', () => {
   assert.doesNotMatch(app, /bg-\[var\(--bg-card\)\]/);
   assert.match(app, /bg-\[rgb\(var\(--bg-card\)\)\]/);
