@@ -119,8 +119,6 @@ body.theme-minimal {
     --text-main: #000000;
     --text-dim: #555555;
     --border-color: #000000;
-    --accent: #000000;
-    --accent-bg: #000000;
     --glass-blur: 0px;
     --ui-opacity: 1;
     background-image: none;
@@ -339,7 +337,7 @@ body.mode-dark.theme-minimal {
 }
 body.mode-light .glass-panel,
 body.mode-light.theme-minimal .glass-panel {
-  border-color: var(--border-color);
+  border: 1px solid var(--border-color);
   box-shadow: 0 5px 18px rgba(20,30,45,.07);
 }
 body.mode-dark.theme-minimal .glass-panel {
