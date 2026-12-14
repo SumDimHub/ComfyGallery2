@@ -601,3 +601,9 @@ html, body, #root {
 }
 
 .gallery-layout-preview--modern { border-color: rgba(56,189,248,.38); }
+
+
+/* Explicit handed workspace previews and no document-level scrollbar beside the toolbar. */
+.gallery-layout-preview--right { flex-direction: row; }
+.gallery-layout-preview--left { flex-direction: row-reverse; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
