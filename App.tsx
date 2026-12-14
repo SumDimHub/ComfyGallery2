@@ -911,8 +911,13 @@ export const App: React.FC = () => {
                                 {filters.searchScope === 'local' ? 'Local' : 'Global'}
                             </button>
                             <div className="w-px h-4 bg-white/10 mx-1 hidden sm:block"></div>
-                            <button 
-                                onClick={(e) => { e.stopPropagation(); setShowFilters(!showFilters); }} 
+                            <button
+                                type="button"
+                                aria-label="Advanced filters"
+                                aria-expanded={showFilters}
+                                aria-controls="advanced-filters-panel"
+                                onClick={(e) => { e.stopPropagation(); setShowFilters(!showFilters); }}
+                                onKeyDown={(e) => { if (e.key === "Escape") setShowFilters(false); }}
                                 className={`p-1.5 rounded-lg transition-all ${showFilters ? 'bg-primary/20 text-primary' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/5'}`}
                             >
                                 <Filter size={16} />
@@ -927,7 +932,7 @@ export const App: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -20, scale: 0.95 }}
                             transition={{ duration: 0.3, type: "spring", bounce: 0.3 }}
-                            role="dialog" aria-label="Advanced filters" className="absolute top-full mt-4 left-0 w-full max-h-[min(70vh,620px)] overflow-y-auto custom-scrollbar p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
+                            id="advanced-filters-panel" role="dialog" aria-label="Advanced filters" className="absolute top-full mt-4 left-0 w-full max-h-[min(70vh,620px)] overflow-y-auto custom-scrollbar p-6 rounded-[2rem] shadow-2xl shadow-black/50 border border-white/10 bg-[#121212]/90 backdrop-blur-2xl z-[60] ring-1 ring-white/5 origin-top"
                         >
                             <div className="flex items-center justify-between mb-6 border-b border-white/5 pb-2">
                                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Advanced Filters</h3>
