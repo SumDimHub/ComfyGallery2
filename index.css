@@ -860,3 +860,6 @@ body.theme-windows11 .app-header * {
 .gallery-layout-preview--minimal .gallery-layout-preview__content i { background: #65717e; }
 .gallery-layout-preview--minimal .gallery-layout-preview__content i:nth-child(2n),
 .gallery-layout-preview--minimal .gallery-layout-preview__content i:nth-child(3n) { background: #65717e; }
+
+/* Keep the full three-panel workspace visible in the Minimal preview too. */
+.gallery-layout-preview--minimal .gallery-layout-preview__sidebar { display: flex; }
