@@ -11,6 +11,7 @@ import {
 } from './components/Icons';
 import ImageViewer from './components/ImageViewer';
 import SettingsPanel from './components/Settings';
+import CommandPalette from './components/CommandPalette';
 import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode, Playlist, FilterState, ContextMenuState } from './types';
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
@@ -872,6 +873,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
       const handleGlobalKeyDown = (e: KeyboardEvent) => {
+          const target = e.target as HTMLElement | null;
+          if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
           if ((e.ctrlKey || e.metaKey) && e.key === 'a') { e.preventDefault(); setSelectedImageIds(new Set(filteredImages.map(i => i.id))); setContextMenu({ visible: false, x: 0, y: 0 }); }
           if (e.key === 'Escape') { e.preventDefault(); setSelectedImageIds(new Set()); setContextMenu({ visible: false, x: 0, y: 0 }); if (activeFullscreenImage) setFullscreenImageId(null); setPlaylistModalOpen(false); setShowShortcutHelp(false); setActiveTab(Tab.GALLERY); setSortMenuOpen(false); }
           if (e.key === 'Delete' && selectedImageIds.size > 0) { if (confirm(`Delete ${selectedImageIds.size} images?`)) handleRemoveSelected(); }
@@ -1507,6 +1510,17 @@ export const App: React.FC = () => {
             )}
             </AnimatePresence>
 
+            <CommandPalette actions={[
+                { id: 'refresh-library', label: 'Refresh library', description: 'Rebuild media preview URLs.', keywords: ['reload', 'previews'], run: handleRefreshLibrary },
+                { id: 'reindex-metadata', label: 'Re-index metadata', description: 'Re-read ComfyUI metadata from imported images.', keywords: ['workflow', 'prompt', 'metadata'], run: () => { void handleReIndex(); } },
+                { id: 'open-settings', label: 'Open settings', description: 'Show application settings.', keywords: ['preferences', 'configuration'], run: () => setActiveTab(Tab.SETTINGS) },
+                { id: 'toggle-left-sidebar', label: 'Toggle library sidebar', description: 'Show or hide the left library panel.', keywords: ['folders', 'navigation'], run: () => setLeftSidebarOpen(value => !value) },
+                { id: 'toggle-inspector', label: 'Toggle inspector', description: 'Show or hide the right metadata inspector.', keywords: ['details', 'metadata', 'right panel'], run: () => setRightSidebarOpen(value => !value) },
+                { id: 'shortcuts', label: 'Show keyboard shortcuts', description: 'Open the keyboard shortcut reference.', keywords: ['help', 'keys'], run: () => setShowShortcutHelp(true) },
+                { id: 'clear-search', label: 'Clear search', description: 'Remove the current gallery search query.', keywords: ['reset', 'filter'], run: () => setSearchQuery('') },
+                { id: 'select-visible', label: 'Select visible media', description: 'Select every item currently shown by the filters.', keywords: ['select all'], run: () => setSelectedImageIds(new Set(filteredImages.map(image => image.id))) },
+                { id: 'clear-selection', label: 'Clear selection', description: 'Deselect all currently selected media.', keywords: ['deselect', 'none'], run: () => setSelectedImageIds(new Set()) }
+            ]} />
             <input type="file" multiple ref={fileInputRef} className="hidden" onChange={handleFileUpload} accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.json,application/json" />
             <input type="file" ref={folderInputRef} className="hidden" onChange={handleFileUpload} accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.json,application/json" {...{webkitdirectory: "", directory: ""} as any} />
         </div>
