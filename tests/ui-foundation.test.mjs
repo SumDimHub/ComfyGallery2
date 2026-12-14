@@ -82,3 +82,17 @@ test('command palette supports searchable commands and keyboard navigation witho
   assert.ok(app.includes("id: 'reindex-metadata'"));
   assert.doesNotMatch(pkg, /"cmdk"|"kbar"|"command-palette"/);
 });
+
+
+test('metadata inspector exposes bounded copy and JSON export actions without background parsing', () => {
+  const app = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /handleCopyMetadataText = async/);
+  assert.match(app, /value\.length > 1024 \* 1024/);
+  assert.match(app, /content\.length > 16 \* 1024 \* 1024/);
+  assert.match(app, /Copy positive/);
+  assert.match(app, /Copy negative/);
+  assert.match(app, /Copy metadata/);
+  assert.match(app, /Export JSON/);
+  assert.match(app, /URL\.revokeObjectURL\(url\)/);
+  assert.match(app, /useMemo\(\(\) => \{[\s\S]{0,300}parseComfyMetadata/);
+});
