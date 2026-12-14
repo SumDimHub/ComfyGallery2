@@ -548,8 +548,15 @@ export const App: React.FC = () => {
         const activeVisualStyle = settings.visualStyle === 'golden-gate' ? 'macos27' : settings.visualStyle;
         document.body.className = `theme-${activeVisualStyle} mode-${resolvedMode}`;
         const root = document.documentElement;
-        const accent = settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
-        const gradient = settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
+        // Golden Gate supplies its bridge-orange accent by default. Explicit non-blue
+        // primary-color choices remain user-controlled across visual styles.
+        const useGoldenGateAccent = activeVisualStyle === 'macos27' && settings.primaryColor === 'blue';
+        const accent = useGoldenGateAccent
+            ? '#e07a45'
+            : settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
+        const gradient = useGoldenGateAccent
+            ? 'linear-gradient(135deg, #e98b58 0%, #c95f35 100%)'
+            : settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
         root.style.setProperty('--accent', accent);
         root.style.setProperty('--accent-glow', accent + '80');
         root.style.setProperty('--accent-bg', gradient);
