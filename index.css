@@ -711,3 +711,21 @@ body.theme-minimal .app-toolbar { box-shadow: none; }
     transform: none !important;
   }
 }
+
+
+/* Layout typography: density changes remain readable and intentionally visible. */
+.layout-right, .layout-left { --layout-body-size: 14px; --layout-meta-size: 11px; --layout-heading-size: 13px; }
+.layout-modern { --layout-body-size: 15px; --layout-meta-size: 12px; --layout-heading-size: 14px; }
+.layout-full { --layout-body-size: 15px; --layout-meta-size: 12px; --layout-heading-size: 14px; }
+.layout-compact { --layout-body-size: 12.5px; --layout-meta-size: 10px; --layout-heading-size: 11px; }
+.layout-minimal { --layout-body-size: 13px; --layout-meta-size: 11px; --layout-heading-size: 12px; }
+.layout-right .gallery-list-row .text-sm, .layout-left .gallery-list-row .text-sm { font-size: var(--layout-body-size); }
+.layout-modern .gallery-list-row .text-sm, .layout-full .gallery-list-row .text-sm { font-size: var(--layout-body-size); letter-spacing: .005em; }
+.layout-compact .gallery-list-row .text-sm { font-size: var(--layout-body-size); line-height: 1.35; }
+.layout-minimal .gallery-list-row .text-sm { font-size: var(--layout-body-size); letter-spacing: .01em; }
+.layout-modern .gallery-list-row .text-xs, .layout-full .gallery-list-row .text-xs,
+.layout-right .gallery-list-row .text-xs, .layout-left .gallery-list-row .text-xs { font-size: var(--layout-meta-size); }
+.layout-compact .gallery-list-row .text-xs, .layout-minimal .gallery-list-row .text-xs { font-size: var(--layout-meta-size); }
+.layout-modern .gallery-grid-layout, .layout-full .gallery-grid-layout { font-size: var(--layout-body-size); }
+.layout-compact .gallery-grid-layout { font-size: var(--layout-body-size); }
+.layout-minimal .gallery-grid-layout { font-size: var(--layout-body-size); }
