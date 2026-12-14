@@ -545,7 +545,8 @@ export const App: React.FC = () => {
         const resolvedMode = settings.themeMode === 'auto'
             ? (mediaQuery.matches ? 'dark' : 'light')
             : settings.themeMode;
-        document.body.className = `theme-${settings.visualStyle} mode-${resolvedMode}`;
+        const activeVisualStyle = settings.visualStyle === 'golden-gate' ? 'macos27' : settings.visualStyle;
+        document.body.className = `theme-${activeVisualStyle} mode-${resolvedMode}`;
         const root = document.documentElement;
         const accent = settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
         const gradient = settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
