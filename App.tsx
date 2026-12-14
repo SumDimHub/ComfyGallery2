@@ -207,8 +207,8 @@ const ImageCard = React.memo(({
             onContextMenu={onContextMenu}
             onClick={onClick}
             className={`
-                gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full mb-4 break-inside-avoid
-                ${layout === 'compact' ? 'rounded-md' : 'rounded-[1rem]'}
+                gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full break-inside-avoid
+                ${layout === 'compact' ? 'rounded-md mb-2' : layout === 'minimal' ? 'rounded-lg mb-3' : layout === 'full' ? 'rounded-none mb-4' : 'rounded-[1rem] mb-4'}
                 ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
                 bg-[var(--bg-card)]
@@ -536,37 +536,29 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
-        let themeToApply = settings.theme;
-        if (themeToApply === 'auto') themeToApply = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.body.className = `theme-${themeToApply}`;
+        const resolvedMode = settings.themeMode === 'auto'
+            ? (mediaQuery.matches ? 'dark' : 'light')
+            : settings.themeMode;
+        document.body.className = `theme-${settings.visualStyle} mode-${resolvedMode}`;
         const root = document.documentElement;
-        let accent = settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
-        let gradient = settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
+        const accent = settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
+        const gradient = settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
         root.style.setProperty('--accent', accent);
         root.style.setProperty('--accent-glow', accent + '80');
         root.style.setProperty('--accent-bg', gradient);
-        
-        let glowStrength = '0px';
-        let hoverTransform = 'none';
-        
-        if (settings.hoverEffect === 'strong') {
-            glowStrength = '25px';
-            hoverTransform = 'translateY(-2px)';
-        } else if (settings.hoverEffect === 'subtle') {
-            glowStrength = '12px';
-            hoverTransform = 'translateY(-1px)';
-        }
-        
+
+        const glowStrength = settings.hoverEffect === 'strong' ? '18px' : settings.hoverEffect === 'subtle' ? '8px' : '0px';
+        const hoverTransform = settings.hoverEffect === 'strong' ? 'translateY(-1px)' : 'none';
         root.style.setProperty('--glow-strength', glowStrength);
         root.style.setProperty('--hover-transform', hoverTransform);
     };
     applyTheme();
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => { if (settings.theme === 'auto') applyTheme(); };
+    const handleChange = () => { if (settings.themeMode === 'auto') applyTheme(); };
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [settings.theme, settings.primaryColor, settings.customGradientStart, settings.customGradientEnd, settings.hoverEffect]);
+  }, [settings.themeMode, settings.visualStyle, settings.primaryColor, settings.customGradientStart, settings.customGradientEnd, settings.hoverEffect]);
 
   const handleSound = useCallback((type: any) => { 
       if ((type === 'click' || type === 'hover') && !settings.enableInterfaceSounds) return;
@@ -686,6 +678,7 @@ export const App: React.FC = () => {
       switch (settings.layout) {
           case 'full': return 'gap-0';
           case 'compact': return 'gap-1';
+          case 'minimal': return 'gap-2';
           default: return 'gap-4'; 
       }
   };
@@ -694,6 +687,7 @@ export const App: React.FC = () => {
       switch (settings.layout) {
           case 'full': return '';
           case 'compact': return 'rounded-lg';
+          case 'minimal': return 'rounded-xl';
           default: return 'rounded-[1.5rem]'; 
       }
   };
@@ -889,7 +883,7 @@ export const App: React.FC = () => {
     <div className="fixed inset-0 flex items-center justify-center bg-black/50 overflow-hidden">
         {/* Changed overflow-hidden to overflow-visible here to allow shadows to bleed */}
         <div 
-            className={`flex flex-col p-3 text-[var(--text-main)] overflow-visible transition-all duration-700 ease-in-out w-full h-full ${getContainerClass()}`}
+            className={`flex flex-col ${settings.layout === 'full' ? 'p-0' : 'p-3'} text-[var(--text-main)] overflow-visible transition-all duration-300 ease-in-out w-full h-full layout-${settings.layout} ${getContainerClass()}`}
             onClick={closeContextMenu} 
             onContextMenu={(e) => handleContextMenu(e)}
             style={{ 
@@ -1132,7 +1126,7 @@ export const App: React.FC = () => {
                                         <button onClick={() => fileInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-main)]"><Upload size={16} /> Files</button>
                                         <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-[var(--text-main)]"><FolderInput size={16} /> Folder</button>
                                     </div>
-                                    <div className="resizer absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50" onMouseDown={startResizingLeft} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -1156,7 +1150,7 @@ export const App: React.FC = () => {
                                                 columnCount: settings.gridSize,
                                                 columnGap: '1rem' 
                                             }}
-                                            className="p-6 pb-24"
+                                            className={`p-6 pb-24 gallery-grid-layout gallery-grid-${settings.layout}`}
                                         >
                                             {filteredImages.map(img => (
                                                 <ImageCard 
