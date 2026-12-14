@@ -38,11 +38,12 @@ const COLORS = [
 ];
 
 const LAYOUTS = [
+    { id: 'right', label: 'Right-handed', desc: 'Library on the left, Inspector on the right' },
+    { id: 'left', label: 'Left-handed', desc: 'Inspector on the left, Library on the right' },
     { id: 'modern', label: 'Modern', desc: 'Balanced floating workspace' },
     { id: 'full', label: 'Full', desc: 'Flush, edge-to-edge workspace' },
     { id: 'compact', label: 'Compact', desc: 'Tighter spacing and denser thumbnails' },
     { id: 'minimal', label: 'Minimal', desc: 'Distraction-reduced gallery focus' },
-    { id: 'reverse', label: 'Reverse', desc: 'Mirrored, left-handed panel arrangement' },
 ];
 
 const SHORTCUTS = [
