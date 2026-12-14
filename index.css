@@ -388,3 +388,10 @@ body.theme-minimal .glass-panel {
 }
 
 .layout-minimal .gallery-media-card.border-primary { border-color: var(--accent); }
+
+body.theme-golden-gate .glass-panel {
+  border-color: color-mix(in srgb, var(--style-accent) 22%, var(--border-color));
+}
+body.theme-golden-gate .gallery-media-card:hover {
+  border-color: var(--style-accent);
+}
