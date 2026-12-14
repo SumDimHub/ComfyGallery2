@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Lock, Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
-    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
+    Cpu, ShieldAlert, Command, AppWindow, Smartphone, Keyboard, Clock, Play, Plus, Video,
     Sun, Moon, Sparkles, Info
 } from './Icons';
 import { AppSettings, VisualStyle } from '../types';
@@ -176,7 +176,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                             <button onClick={() => onUpdateSettings({...settings, themeMode: 'dark'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.themeMode === 'dark' ? 'border-blue-500 bg-blue-500/10 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Dark</button>
                             <button onClick={() => onUpdateSettings({...settings, themeMode: 'auto'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium flex flex-col items-center justify-center gap-1.5 ${settings.themeMode === 'auto' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>
                                 <span>Auto</span>
-                                <div className={`flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full transition-colors ${settings.theme === 'auto' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-gray-400'}`}>
+                                <div className={`flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full transition-colors ${settings.themeMode === 'auto' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-gray-400'}`}>
                                     {systemTheme === 'dark' ? <Moon size={10} /> : <Sun size={10} />}
                                     <span className="uppercase tracking-wider font-bold">{systemTheme}</span>
                                 </div>
