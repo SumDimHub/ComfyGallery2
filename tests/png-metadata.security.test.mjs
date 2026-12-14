@@ -135,8 +135,11 @@ test('ignores metadata chunks larger than the 16 MiB per-chunk limit', async () 
 test('stops reading metadata when cumulative metadata exceeds 16 MiB', async () => {
   const padding = Buffer.alloc(9 * 1024 * 1024, 0x20);
   const first = chunk('tEXt', Buffer.concat([Buffer.from('comment', 'latin1'), Buffer.from([0]), padding]));
+  const second = chunk('tEXt', Buffer.concat([
+    Buffer.from('comment', 'latin1'), Buffer.from([0]), Buffer.alloc(8 * 1024 * 1024, 0x20)
+  ]));
   const laterWorkflow = textChunk('workflow', JSON.stringify({ nodes: [{ id: 3 }] }));
-  const result = await extractComfyMetadata(png(first, laterWorkflow));
+  const result = await extractComfyMetadata(png(first, second, laterWorkflow));
   assert.deepEqual(result, {});
 });
 
