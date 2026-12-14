@@ -1075,7 +1075,7 @@ export const App: React.FC = () => {
                 {activeTab === Tab.SETTINGS ? (
                     <div className={`flex-1 glass-panel overflow-hidden ${getPanelClass()}`}><SettingsPanel settings={settings} onUpdateSettings={setSettings} onClose={() => setActiveTab(Tab.GALLERY)} onRefreshLibrary={handleRefreshLibrary} /></div>
                 ) : (
-                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
+                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : ((settings.layout === 'left' || settings.layout === 'reverse') ? 'flex-row-reverse' : 'flex-row')}`}>
                         {/* Left Sidebar (Same as before) */}
                         <AnimatePresence mode="wait">
                             {leftSidebarOpen && (
@@ -1313,7 +1313,7 @@ export const App: React.FC = () => {
                                     style={{ width: rightSidebarWidth, overflow: 'hidden', whiteSpace: 'nowrap' }}
                                     className={`glass-panel ${getPanelClass()} flex flex-col shrink-0 relative transition-colors shadow-2xl z-20`}
                                 >
-                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'right-0' : 'left-0'}`} onMouseDown={startResizingRight} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${(settings.layout === 'left' || settings.layout === 'reverse') ? 'right-0' : 'left-0'}`} onMouseDown={startResizingRight} />
                                     <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between">
                                         <h3 className="font-bold text-sm tracking-wide text-[var(--text-main)]">Inspector</h3>
                                         <button onClick={() => setRightSidebarOpen(false)} className="p-1 hover:bg-white/10 rounded-full transition"><X size={18} /></button>
