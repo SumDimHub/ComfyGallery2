@@ -752,3 +752,111 @@ body.theme-windows11 .app-header,
 body.theme-windows11 .app-header * {
   backface-visibility: hidden;
 }
+
+
+/* Settings layout diagrams: miniature, labeled workspace maps. */
+.gallery-layout-preview {
+  height: 88px;
+  gap: 5px;
+  padding: 6px;
+  align-items: stretch;
+  background: #101722;
+}
+.gallery-layout-preview__sidebar,
+.gallery-layout-preview__inspector {
+  position: relative;
+  display: flex;
+  flex: 0 0 19%;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 17px 4px 4px;
+  border: 1px solid rgba(148,163,184,.24);
+  border-radius: 4px;
+  background: #202b39;
+}
+.gallery-layout-preview__sidebar::before,
+.gallery-layout-preview__inspector::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  color: rgba(226,232,240,.72);
+  font-size: 5px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.gallery-layout-preview__sidebar::before { content: "LIBRARY"; }
+.gallery-layout-preview__inspector::before { content: "INSPECTOR"; }
+.gallery-layout-preview__sidebar i,
+.gallery-layout-preview__inspector i {
+  display: block;
+  height: 4px;
+  flex: 0 0 4px;
+  border-radius: 2px;
+  background: rgba(203,213,225,.28);
+}
+.gallery-layout-preview__sidebar i:nth-child(2) { width: 72%; background: rgba(96,165,250,.58); }
+.gallery-layout-preview__sidebar i:nth-child(3) { width: 84%; }
+.gallery-layout-preview__sidebar i:nth-child(4) { width: 60%; }
+.gallery-layout-preview__inspector i:nth-child(2) { width: 75%; }
+.gallery-layout-preview__inspector i:nth-child(3) { width: 88%; }
+.gallery-layout-preview__content {
+  position: relative;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  gap: 4px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid rgba(148,163,184,.16);
+  border-radius: 4px;
+  background: #151f2c;
+}
+.gallery-layout-preview__content::before {
+  content: "GALLERY";
+  position: absolute;
+  top: -1px;
+  left: 4px;
+  color: rgba(203,213,225,.55);
+  font-size: 5px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .06em;
+  transform: translateY(-1px);
+}
+.gallery-layout-preview__content i {
+  margin-top: 5px;
+  border-radius: 2px;
+  background: linear-gradient(145deg,#3986b9,#365c91);
+}
+.gallery-layout-preview__content i:nth-child(2n) { background: linear-gradient(145deg,#7864ad,#465d8d); }
+.gallery-layout-preview__content i:nth-child(3n) { background: #536779; }
+.gallery-layout-preview--left { flex-direction: row-reverse; }
+.gallery-layout-preview--right { flex-direction: row; }
+.gallery-layout-preview--modern {
+  padding: 8px;
+  gap: 7px;
+  border-radius: 10px;
+  background: linear-gradient(135deg,#182a3b,#101722);
+}
+.gallery-layout-preview--modern .gallery-layout-preview__sidebar,
+.gallery-layout-preview--modern .gallery-layout-preview__inspector,
+.gallery-layout-preview--modern .gallery-layout-preview__content {
+  border-radius: 7px;
+  box-shadow: 0 2px 7px rgba(0,0,0,.25);
+}
+.gallery-layout-preview--full { padding: 2px; gap: 2px; border-radius: 3px; }
+.gallery-layout-preview--full .gallery-layout-preview__sidebar,
+.gallery-layout-preview--full .gallery-layout-preview__inspector { flex-basis: 17%; border-radius: 1px; }
+.gallery-layout-preview--compact { gap: 3px; padding: 4px; }
+.gallery-layout-preview--compact .gallery-layout-preview__sidebar,
+.gallery-layout-preview--compact .gallery-layout-preview__inspector { flex-basis: 15%; padding-inline: 3px; }
+.gallery-layout-preview--compact .gallery-layout-preview__content { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; }
+.gallery-layout-preview--compact .gallery-layout-preview__content i { border-radius: 1px; }
+.gallery-layout-preview--minimal { background: #171b20; border-color: rgba(203,213,225,.16); }
+.gallery-layout-preview--minimal .gallery-layout-preview__sidebar,
+.gallery-layout-preview--minimal .gallery-layout-preview__inspector,
+.gallery-layout-preview--minimal .gallery-layout-preview__content { background: transparent; box-shadow: none; border-color: rgba(203,213,225,.13); }
+.gallery-layout-preview--minimal .gallery-layout-preview__content i { background: #65717e; }
+.gallery-layout-preview--minimal .gallery-layout-preview__content i:nth-child(2n),
+.gallery-layout-preview--minimal .gallery-layout-preview__content i:nth-child(3n) { background: #65717e; }
