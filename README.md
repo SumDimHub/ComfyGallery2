@@ -34,7 +34,7 @@ The application is built with **Tauri, React, and TypeScript**. It is designed f
 - Browse supported image and video files from folders.
 - Switch between gallery layouts and list-style browsing.
 - Search and filter your media.
-- Organize items with favorites, collections, and playlists.
+- Organize the current session with favorites and playlists.
 - Open previews and inspect selected media.
 
 ### Inspect ComfyUI metadata
