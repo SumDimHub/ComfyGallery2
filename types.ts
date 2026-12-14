@@ -52,6 +52,7 @@ export interface Playlist {
 }
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
+// 'golden-gate' remains as a legacy saved value and is rendered as macOS 27.
 export type VisualStyle = 'ios27' | 'macos27' | 'golden-gate' | 'windows11' | 'oled' | 'minimal';
 
 export interface FilterState {
