@@ -1360,7 +1360,7 @@ export const App: React.FC = () => {
                                             </div>
                                         ) : (
                                             (activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow) ? 
-                                            <div className="space-y-2"><span className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
+                                            <div className="space-y-2"><span className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[rgb(var(--bg-card))] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
                                             : <div className="text-xs text-center text-[var(--text-dim)]">No Metadata</div>
                                         )}
                                     </div>
