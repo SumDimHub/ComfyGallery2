@@ -168,3 +168,17 @@ test('gallery layout choices have visible, distinct workspace previews', () => {
   }
   assert.match(settings, /aria-pressed=\{settings\.layout === l\.id\}/);
 });
+
+
+test('sidebar resizing calculates widths correctly in mirrored and standard layouts', () => {
+  assert.match(app, /const isMirroredLayout = settings\.layout === 'left' \|\| settings\.layout === 'reverse'/);
+  assert.match(app, /const width = isMirroredLayout \? window\.innerWidth - e\.clientX : e\.clientX/);
+  assert.match(app, /const width = isMirroredLayout \? e\.clientX : window\.innerWidth - e\.clientX/);
+  assert.match(app, /\}, \[settings\.layout\]\);/);
+});
+
+test('Settings avoids nested backdrop filtering and its animated transform layer', () => {
+  const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /<div className="h-full flex flex-col bg-transparent">/);
+  assert.doesNotMatch(settings, /h-full flex flex-col animate-in slide-in-from-right backdrop-blur-3xl/);
+});
