@@ -1483,17 +1483,15 @@ export const App: React.FC = () => {
                                                     {parsedInspectorMetadata.resolution && <div className="bg-white/5 p-3 rounded-2xl border border-white/5 col-span-2"><span className="text-[10px] text-gray-500 uppercase block mb-1">Resolution</span><span className="text-xs font-mono text-blue-300">{parsedInspectorMetadata.resolution}</span></div>}
                                                 </div>
                                                 {parsedInspectorMetadata.positive && (
-                                                    <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-2xl text-[11px] text-green-200 leading-relaxed max-h-32 overflow-y-auto custom-scrollbar relative group">
+                                                    <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-2xl text-[11px] text-green-200 leading-relaxed max-h-64 overflow-y-auto custom-scrollbar relative group">
                                                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-green-500">Positive</span></div>
                                                         {parsedInspectorMetadata.positive}
                                                     </div>
                                                 )}
-                                                {parsedInspectorMetadata.negative && (
-                                                    <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-[11px] text-red-200 leading-relaxed max-h-32 overflow-y-auto custom-scrollbar relative group">
-                                                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-red-500">Negative</span></div>
-                                                        {parsedInspectorMetadata.negative}
-                                                    </div>
-                                                )}
+                                                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-[12px] text-red-200 leading-relaxed max-h-64 overflow-y-auto custom-scrollbar relative group">
+                                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-red-500">Negative</span></div>
+                                                    {parsedInspectorMetadata.negative || 'No negative prompt found in this workflow.'}
+                                                </div>
                                             </div>
                                         ) : (
                                             (activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow) ? 
