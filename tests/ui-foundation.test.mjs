@@ -139,7 +139,8 @@ test('Windows 11 header avoids paint containment that can create a black composi
   const headerRules = css.slice(css.indexOf('/* Windows 11 / WebView2 header stability.'), css.indexOf('/* Settings layout diagrams'));
   assert.match(headerRules, /background-color: rgb\(var\(--bg-panel\)\)/);
   assert.match(headerRules, /border-bottom: 1px solid var\(--border-color\)/);
-  assert.doesNotMatch(headerRules, /contain:\s*paint|backface-visibility|isolation:\s*isolate|box-shadow:/);
+  assert.doesNotMatch(headerRules, /contain:\s*paint|backface-visibility|isolation:\s*isolate/);
+  assert.match(headerRules, /box-shadow:\s*none/);
 });
 
 test('theme RGB card tokens are consumed as valid CSS colors and preserve body backgrounds', () => {
