@@ -661,6 +661,7 @@ export const App: React.FC = () => {
           clearTimeout(clickTimeoutRef.current);
           clickTimeoutRef.current = null;
           // Double Click Action: Open Viewer
+          setSelectedMetadataImageId(id);
           setFullscreenImageId(id);
           return;
       }
