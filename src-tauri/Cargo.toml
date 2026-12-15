@@ -1,6 +1,6 @@
 [package]
 name = "comfygallery"
-version = "0.2.8"
+version = "0.2.9"
 description = "Native backend for ComfyGallery 2"
 authors = ["ComfyGallery contributors"]
 edition = "2021"
