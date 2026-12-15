@@ -146,7 +146,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
   };
 
   return (
-    <div className="h-full flex flex-col animate-in slide-in-from-right backdrop-blur-3xl bg-black/50">
+    <div className="h-full flex flex-col bg-transparent">
       <div className="flex items-center justify-between p-8 border-b border-white/10 shrink-0">
         <h2 className="text-3xl font-bold text-[var(--text-main)] tracking-tight flex items-center gap-4"><Monitor size={32} /> Settings</h2>
         <button onClick={onClose} className="p-3 hover:bg-white/10 rounded-full text-[var(--text-dim)] hover:text-white transition hover-glow">
