@@ -51,7 +51,9 @@ export interface Playlist {
   items: string[];
 }
 
-export type Theme = 'dark' | 'light' | 'midnight' | 'ios18' | 'macos' | 'windows11' | 'oled' | 'minimal' | 'auto';
+export type ThemeMode = 'light' | 'dark' | 'auto';
+// 'golden-gate' remains as a legacy saved value and is rendered as macOS 27.
+export type VisualStyle = 'ios27' | 'macos27' | 'golden-gate' | 'windows11' | 'oled' | 'minimal';
 
 export interface FilterState {
     startDate: string;
@@ -64,9 +66,10 @@ export interface FilterState {
 }
 
 export interface AppSettings {
-  theme: Theme;
+  themeMode: ThemeMode;
+  visualStyle: VisualStyle;
   primaryColor: string;
-  layout: 'modern' | 'full' | 'compact' | 'minimal' | 'reverse';
+  layout: 'modern' | 'right' | 'left' | 'full' | 'compact' | 'minimal' | 'reverse';
   viewMode: 'grid' | 'list'; // New setting for Explorer View
   gridSize: number;
   enableInterfaceSounds: boolean;
@@ -109,7 +112,8 @@ export interface ContextMenuState {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'ios18',
+  themeMode: 'auto',
+  visualStyle: 'ios27',
   primaryColor: 'blue',
   layout: 'modern',
   viewMode: 'grid',

@@ -3,10 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { 
     X, Monitor, Check, Image as ImageIcon, Trash2, Upload, LayoutGrid, Eye, Palette, 
     Lock, Columns, HardDrive, Network, Volume2, FolderInput, RefreshCw, Zap, Layers, 
-    Cpu, ShieldAlert, Command, AppWindow, Keyboard, Clock, Play, Plus, Video,
+    Cpu, ShieldAlert, Command, AppWindow, Smartphone, Keyboard, Clock, Play, Plus, Video,
     Sun, Moon, Sparkles, Info
 } from './Icons';
-import { AppSettings, Theme } from '../types';
+import { AppSettings, VisualStyle } from '../types';
 import { readFileAsBase64 } from '../utils/fileHelpers';
 
 interface SettingsProps {
@@ -16,12 +16,12 @@ interface SettingsProps {
   onRefreshLibrary: () => void;
 }
 
-const VISUAL_STYLES: {id: Theme, label: string, desc: string, color: string, icon?: React.ElementType}[] = [
-    { id: 'ios18', label: 'iOS', desc: 'SF Pro, Frosted Glass', color: 'bg-[#1c1c1e]', icon: Command },
-    { id: 'macos', label: 'macOS Tahoe', desc: 'High blur, San Francisco', color: 'bg-[#1e1e1e]', icon: Command },
-    { id: 'windows11', label: 'Windows 11', desc: 'Mica, Segoe UI, Acrylic', color: 'bg-[#202020]', icon: AppWindow },
-    { id: 'oled', label: 'True Black', desc: 'Optimized for OLED', color: 'bg-black' },
-    { id: 'minimal', label: 'Minimal', desc: 'Clean, flat structure', color: 'bg-white border-2 border-black' },
+const VISUAL_STYLES: {id: VisualStyle, label: string, desc: string, color: string, icon?: React.ElementType}[] = [
+    { id: 'ios27', label: 'iOS 27', desc: 'Refined layered glass and fluid controls', color: 'bg-[#1c1c1e]', icon: Smartphone },
+    { id: 'macos27', label: 'macOS 27 · Golden Gate', desc: 'Apple’s Golden Gate design language: layered translucency, foggy slate, and warm bridge-orange accents', color: 'bg-[#152b3a]', icon: Command },
+    { id: 'windows11', label: 'Windows 11', desc: 'Mica-inspired surfaces and clear hierarchy', color: 'bg-[#202733]', icon: AppWindow },
+    { id: 'oled', label: 'True Black OLED', desc: 'Pixel-black surfaces with restrained borders', color: 'bg-black' },
+    { id: 'minimal', label: 'Minimal', desc: 'Quiet, flat surfaces and reduced decoration', color: 'bg-white border-2 border-black' },
 ];
 
 const COLORS = [
@@ -37,11 +37,12 @@ const COLORS = [
 ];
 
 const LAYOUTS = [
-    { id: 'modern', label: 'Modern', desc: 'Floating Island UI' },
-    { id: 'full', label: 'Full', desc: 'Edge-to-edge Panels' },
-    { id: 'compact', label: 'Compact', desc: 'High Density' },
-    { id: 'minimal', label: 'Minimal', desc: 'Focus Mode' },
-    { id: 'reverse', label: 'Reverse', desc: 'Left Handed Mode' },
+    { id: 'right', label: 'Right-handed', desc: 'Library on the left, Inspector on the right' },
+    { id: 'left', label: 'Left-handed', desc: 'Inspector on the left, Library on the right' },
+    { id: 'modern', label: 'Modern', desc: 'Balanced floating workspace' },
+    { id: 'full', label: 'Full', desc: 'Flush, edge-to-edge workspace' },
+    { id: 'compact', label: 'Compact', desc: 'Tighter spacing and denser thumbnails' },
+    { id: 'minimal', label: 'Minimal', desc: 'Distraction-reduced gallery focus' },
 ];
 
 const SHORTCUTS = [
@@ -171,11 +172,11 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                     <div className="space-y-4">
                         <label className="text-lg font-bold text-[var(--text-main)]">Theme Mode</label>
                         <div className="flex gap-4">
-                            <button onClick={() => onUpdateSettings({...settings, theme: 'light'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.theme === 'light' ? 'border-primary bg-primary/10 text-primary' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Light</button>
-                            <button onClick={() => onUpdateSettings({...settings, theme: 'dark'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.theme === 'dark' ? 'border-blue-500 bg-blue-500/10 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Dark</button>
-                            <button onClick={() => onUpdateSettings({...settings, theme: 'auto'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium flex flex-col items-center justify-center gap-1.5 ${settings.theme === 'auto' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>
+                            <button onClick={() => onUpdateSettings({...settings, themeMode: 'light'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.themeMode === 'light' ? 'border-primary bg-primary/10 text-primary' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Light</button>
+                            <button onClick={() => onUpdateSettings({...settings, themeMode: 'dark'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.themeMode === 'dark' ? 'border-blue-500 bg-blue-500/10 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Dark</button>
+                            <button onClick={() => onUpdateSettings({...settings, themeMode: 'auto'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium flex flex-col items-center justify-center gap-1.5 ${settings.themeMode === 'auto' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>
                                 <span>Auto</span>
-                                <div className={`flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full transition-colors ${settings.theme === 'auto' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-gray-400'}`}>
+                                <div className={`flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full transition-colors ${settings.themeMode === 'auto' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-gray-400'}`}>
                                     {systemTheme === 'dark' ? <Moon size={10} /> : <Sun size={10} />}
                                     <span className="uppercase tracking-wider font-bold">{systemTheme}</span>
                                 </div>
@@ -187,7 +188,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <label className="text-lg font-bold text-[var(--text-main)]">Visual Style</label>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {VISUAL_STYLES.map(t => {
-                                const isSelected = settings.theme === t.id;
+                                const isSelected = settings.visualStyle === t.id || (t.id === 'macos27' && settings.visualStyle === 'golden-gate');
                                 const activeClass = 'border-purple-500 bg-purple-500/10 text-purple-400 shadow-[0_0_15px_rgba(147,51,234,0.3)]';
                                 const inactiveClass = 'border-white/10 hover:border-white/30 bg-white/5 text-[var(--text-dim)]';
                                 const Icon = t.icon;
@@ -195,7 +196,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                                 return (
                                     <button 
                                         key={t.id}
-                                        onClick={() => onUpdateSettings({...settings, theme: t.id})}
+                                        onClick={() => onUpdateSettings({...settings, visualStyle: t.id})}
                                         className={`p-5 border-2 rounded-2xl flex flex-col text-left gap-2 transition-all relative overflow-hidden group ${isSelected ? activeClass : inactiveClass}`}
                                     >
                                         <div className="flex justify-between items-start w-full">
@@ -234,13 +235,17 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Palette size={16} /> Primary UI Color</label>
                         <div className="flex flex-wrap gap-4">
                             {COLORS.map(c => (
-                                <button 
-                                    key={c.id} 
-                                    onClick={() => onUpdateSettings({...settings, primaryColor: c.id})} 
-                                    className={`w-12 h-12 rounded-full transition-all border-4 ${settings.primaryColor === c.id ? 'scale-110 border-white shadow-glow' : 'border-white/10 opacity-50 hover:opacity-100 hover:scale-105'}`} 
-                                    style={{ background: c.color }} 
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    onClick={() => onUpdateSettings({...settings, primaryColor: c.id})}
+                                    className={`primary-color-swatch ${settings.primaryColor === c.id ? 'is-selected' : ''}`}
+                                    aria-label={`Use ${c.id} as the primary UI color`}
+                                    aria-pressed={settings.primaryColor === c.id}
                                     title={c.id}
-                                />
+                                >
+                                    <span className="primary-color-swatch__fill" style={{ background: c.color }} />
+                                </button>
                             ))}
                         </div>
                     </div>
@@ -252,7 +257,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <span className="block text-base font-medium text-[var(--text-main)] flex items-center gap-2"><ImageIcon size={18} className="text-blue-400"/> Thumbnail Style</span>
-                                        <span className="text-xs text-[var(--text-dim)]">Choose how images are displayed in the grid.</span>
+                                        <span className="text-xs text-[var(--text-dim)]">Choose how the gallery presents your ComfyUI images and videos.</span>
                                     </div>
                                     <div className="flex bg-black/20 rounded-lg p-1 border border-white/5">
                                         <button onClick={() => onUpdateSettings({...settings, thumbnailMode: 'normal'})} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${settings.thumbnailMode === 'normal' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'}`}>Normal</button>
@@ -269,9 +274,22 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                             </div>
                         
                             {LAYOUTS.map(l => (
-                                <button key={l.id} onClick={() => onUpdateSettings({...settings, layout: l.id as any})} className={`p-4 border rounded-2xl transition-all text-left flex flex-col gap-1 ${settings.layout === l.id ? 'border-primary bg-primary/10 text-[var(--text-main)]' : 'border-white/10 bg-white/5 text-[var(--text-dim)] hover:border-white/30'}`}>
-                                    <span className="font-bold text-sm">{l.label}</span>
-                                    <span className="text-xs opacity-60">{l.desc}</span>
+                                <button
+                                    key={l.id}
+                                    type="button"
+                                    onClick={() => onUpdateSettings({...settings, layout: l.id as any})}
+                                    aria-pressed={settings.layout === l.id}
+                                    className={`gallery-layout-option ${settings.layout === l.id ? 'is-selected' : ''}`}
+                                >
+                                    <span className={`gallery-layout-preview gallery-layout-preview--${l.id}`} aria-hidden="true">
+                                        <span className="gallery-layout-preview__sidebar" />
+                                        <span className="gallery-layout-preview__content">
+                                            <i /><i /><i /><i /><i /><i />
+                                        </span>
+                                        <span className="gallery-layout-preview__inspector" />
+                                    </span>
+                                    <span className="gallery-layout-option__title">{l.label}</span>
+                                    <span className="gallery-layout-option__description">{l.desc}</span>
                                 </button>
                             ))}
                         </div>
@@ -280,7 +298,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                     <div className="space-y-4">
                         <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Eye size={16} /> Glass Effect</label>
                         <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-6">
-                             <div className="flex items-center gap-4"><span className="text-sm text-[var(--text-dim)] w-24">Opacity</span><input type="range" min="20" max="100" value={settings.uiTransparency} onChange={(e) => onUpdateSettings({...settings, uiTransparency: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-blue-500" /><span className="text-xs font-mono w-10 text-right text-[var(--text-main)]">{100 - settings.uiTransparency}%</span></div>
+                             <div className="flex items-center gap-4"><span className="text-sm text-[var(--text-dim)] w-24" >Panel opacity</span><input type="range" min="20" max="100" value={settings.uiTransparency} onChange={(e) => onUpdateSettings({...settings, uiTransparency: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-blue-500" /><span className="text-xs font-mono w-10 text-right text-[var(--text-main)]">{settings.uiTransparency}%</span></div>
                              <div className="flex items-center gap-4"><span className="text-sm text-[var(--text-dim)] w-24">Tint</span><input type="range" min="0" max="90" value={settings.uiTintStrength} onChange={(e) => onUpdateSettings({...settings, uiTintStrength: Number(e.target.value)})} className="flex-1 h-2 bg-gray-700 rounded-full appearance-none cursor-pointer accent-pink-500" /><span className="text-xs font-mono w-10 text-right text-[var(--text-main)]">{settings.uiTintStrength}%</span></div>
                         </div>
                     </div>

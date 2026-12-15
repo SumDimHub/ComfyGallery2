@@ -208,11 +208,11 @@ const ImageCard = React.memo(({
             onContextMenu={onContextMenu}
             onClick={onClick}
             className={`
-                gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full mb-4 break-inside-avoid
-                ${layout === 'compact' ? 'rounded-md' : 'rounded-[1rem]'}
+                gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full break-inside-avoid
+                ${layout === 'compact' ? 'rounded-md mb-2' : layout === 'minimal' ? 'rounded-lg mb-3' : layout === 'full' ? 'rounded-none mb-4' : 'rounded-[1rem] mb-4'}
                 ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
-                bg-[var(--bg-card)]
+                bg-[rgb(var(--bg-card))]
                 ${hardwareAcceleration ? 'transform-gpu translate-z-0' : ''}
                 overflow-hidden
                 ${offscreenRendering ? 'offscreen-rendering' : ''}
@@ -432,6 +432,10 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (settings.layout === 'minimal') setLeftSidebarOpen(false);
+  }, [settings.layout]);
+
+  useEffect(() => {
     // Viewport changes should adapt navigation, not overwrite the user's saved layout.
     if (viewportMode === 'mobile') {
         setLeftSidebarOpen(false);
@@ -472,37 +476,37 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
-        let themeToApply = settings.theme;
-        if (themeToApply === 'auto') themeToApply = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.body.className = `theme-${themeToApply}`;
+        const resolvedMode = settings.themeMode === 'auto'
+            ? (mediaQuery.matches ? 'dark' : 'light')
+            : settings.themeMode;
+        const activeVisualStyle = settings.visualStyle === 'golden-gate' ? 'macos27' : settings.visualStyle;
+        document.body.className = `theme-${activeVisualStyle} mode-${resolvedMode}`;
         const root = document.documentElement;
-        let accent = settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
-        let gradient = settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
+        // Golden Gate supplies its bridge-orange accent by default. Explicit non-blue
+        // primary-color choices remain user-controlled across visual styles.
+        const useGoldenGateAccent = activeVisualStyle === 'macos27' && settings.primaryColor === 'blue';
+        const accent = useGoldenGateAccent
+            ? '#e07a45'
+            : settings.primaryColor === 'custom' ? settings.customGradientStart : getColorHex(settings.primaryColor);
+        const gradient = useGoldenGateAccent
+            ? 'linear-gradient(135deg, #e98b58 0%, #c95f35 100%)'
+            : settings.primaryColor === 'custom' ? `linear-gradient(135deg, ${settings.customGradientStart}, ${settings.customGradientEnd})` : (getGradientValue(settings.primaryColor) || accent);
         root.style.setProperty('--accent', accent);
         root.style.setProperty('--accent-glow', accent + '80');
         root.style.setProperty('--accent-bg', gradient);
-        
-        let glowStrength = '0px';
-        let hoverTransform = 'none';
-        
-        if (settings.hoverEffect === 'strong') {
-            glowStrength = '25px';
-            hoverTransform = 'translateY(-2px)';
-        } else if (settings.hoverEffect === 'subtle') {
-            glowStrength = '12px';
-            hoverTransform = 'translateY(-1px)';
-        }
-        
+
+        const glowStrength = settings.hoverEffect === 'strong' ? '18px' : settings.hoverEffect === 'subtle' ? '8px' : '0px';
+        const hoverTransform = settings.hoverEffect === 'strong' ? 'translateY(-1px)' : 'none';
         root.style.setProperty('--glow-strength', glowStrength);
         root.style.setProperty('--hover-transform', hoverTransform);
     };
     applyTheme();
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => { if (settings.theme === 'auto') applyTheme(); };
+    const handleChange = () => { if (settings.themeMode === 'auto') applyTheme(); };
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [settings.theme, settings.primaryColor, settings.customGradientStart, settings.customGradientEnd, settings.hoverEffect]);
+  }, [settings.themeMode, settings.visualStyle, settings.primaryColor, settings.customGradientStart, settings.customGradientEnd, settings.hoverEffect]);
 
   const handleSound = useCallback((type: any) => { 
       if ((type === 'click' || type === 'hover') && !settings.enableInterfaceSounds) return;
@@ -637,6 +641,7 @@ export const App: React.FC = () => {
       switch (settings.layout) {
           case 'full': return 'gap-0';
           case 'compact': return 'gap-1';
+          case 'minimal': return 'gap-2';
           default: return 'gap-4'; 
       }
   };
@@ -645,6 +650,7 @@ export const App: React.FC = () => {
       switch (settings.layout) {
           case 'full': return '';
           case 'compact': return 'rounded-lg';
+          case 'minimal': return 'rounded-xl';
           default: return 'rounded-[1.5rem]'; 
       }
   };
@@ -836,10 +842,10 @@ export const App: React.FC = () => {
 
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/50 overflow-hidden">
+    <div className="fixed inset-0 flex items-center justify-center bg-transparent overflow-hidden">
         {/* Changed overflow-hidden to overflow-visible here to allow shadows to bleed */}
         <div 
-            className={`flex flex-col p-3 text-[var(--text-main)] overflow-visible transition-all duration-700 ease-in-out w-full h-full ${getContainerClass()}`}
+            className={`flex flex-col ${settings.layout === 'full' ? 'p-0' : 'p-3'} text-[var(--text-main)] overflow-visible transition-all duration-300 ease-in-out w-full h-full layout-${settings.layout} ${getContainerClass()}`}
             onClick={closeContextMenu} 
             onContextMenu={(e) => handleContextMenu(e)}
             style={{ 
@@ -1027,10 +1033,10 @@ export const App: React.FC = () => {
                 {activeTab === Tab.SETTINGS ? (
                     <div className={`flex-1 glass-panel overflow-hidden ${getPanelClass()}`}><SettingsPanel settings={settings} onUpdateSettings={setSettings} onClose={() => setActiveTab(Tab.GALLERY)} onRefreshLibrary={handleRefreshLibrary} /></div>
                 ) : (
-                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : (settings.layout === 'reverse' ? 'flex-row-reverse' : 'flex-row')}`}>
+                    <div className={`flex flex-1 min-h-0 min-w-0 overflow-hidden relative ${getContainerClass()} ${settings.layout === 'full' ? '' : ((settings.layout === 'left' || settings.layout === 'reverse') ? 'flex-row-reverse' : 'flex-row')}`}>
                         {/* Left Sidebar (Same as before) */}
                         <AnimatePresence mode="wait">
-                            {leftSidebarOpen && settings.layout !== 'minimal' && (
+                            {leftSidebarOpen && (
                                 <motion.div 
                                     initial={{ width: 0, opacity: 0 }}
                                     animate={{ width: leftSidebarWidth, opacity: 1 }}
@@ -1082,7 +1088,7 @@ export const App: React.FC = () => {
                                         <button onClick={() => fileInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-main)]"><Upload size={16} /> Files</button>
                                         <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-[var(--text-main)]"><FolderInput size={16} /> Folder</button>
                                     </div>
-                                    <div className="resizer absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50" onMouseDown={startResizingLeft} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -1106,7 +1112,7 @@ export const App: React.FC = () => {
                                                 columnCount: settings.gridSize,
                                                 columnGap: '1rem' 
                                             }}
-                                            className="p-6 pb-24"
+                                            className={`p-6 pb-24 gallery-grid-layout gallery-grid-${settings.layout}`}
                                         >
                                             {filteredImages.map(img => (
                                                 <ImageCard 
@@ -1265,7 +1271,7 @@ export const App: React.FC = () => {
                                     style={{ width: rightSidebarWidth, overflow: 'hidden', whiteSpace: 'nowrap' }}
                                     className={`glass-panel ${getPanelClass()} flex flex-col shrink-0 relative transition-colors shadow-2xl z-20`}
                                 >
-                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'right-0' : 'left-0'}`} onMouseDown={startResizingRight} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${(settings.layout === 'left' || settings.layout === 'reverse') ? 'right-0' : 'left-0'}`} onMouseDown={startResizingRight} />
                                     <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between">
                                         <h3 className="font-bold text-sm tracking-wide text-[var(--text-main)]">Inspector</h3>
                                         <button onClick={() => setRightSidebarOpen(false)} className="p-1 hover:bg-white/10 rounded-full transition"><X size={18} /></button>
@@ -1312,7 +1318,7 @@ export const App: React.FC = () => {
                                             </div>
                                         ) : (
                                             (activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow) ? 
-                                            <div className="space-y-2"><span className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
+                                            <div className="space-y-2"><span className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">Raw Metadata</span><div className="p-4 bg-[rgb(var(--bg-card))] rounded-2xl border border-[var(--border-color)] text-[10px] font-mono leading-relaxed max-h-80 overflow-auto custom-scrollbar shadow-inner text-green-100/80">{JSON.stringify(activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow, null, 2)}</div></div>
                                             : <div className="text-xs text-center text-[var(--text-dim)]">No Metadata</div>
                                         )}
                                     </div>
