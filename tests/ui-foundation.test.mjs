@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { parseComfyMetadata } from '../utils/fileHelpers.ts';
 
 const app = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
@@ -181,4 +182,102 @@ test('Settings avoids nested backdrop filtering and its animated transform layer
   const settings = fs.readFileSync(new URL('../components/Settings.tsx', import.meta.url), 'utf8');
   assert.match(settings, /<div className="h-full flex flex-col bg-transparent">/);
   assert.doesNotMatch(settings, /h-full flex flex-col animate-in slide-in-from-right backdrop-blur-3xl/);
+});
+test('metadata inspector exposes bounded copy and JSON export actions without background parsing', () => {
+  const app = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /handleCopyMetadataText = async/);
+  assert.match(app, /value\.length > 1024 \* 1024/);
+  assert.match(app, /content\.length > 16 \* 1024 \* 1024/);
+  assert.match(app, /Copy positive/);
+  assert.match(app, /Copy negative/);
+  assert.match(app, /Copy metadata/);
+  assert.match(app, /Export JSON/);
+  assert.match(app, /URL\.revokeObjectURL\(url\)/);
+  assert.match(app, /useMemo\(\(\) => \{[\s\S]{0,300}parseComfyMetadata/);
+});
+
+
+test('ComfyUI metadata parser supports classic and modular sampler graphs', () => {
+  const helpers = fs.readFileSync(new URL('../utils/fileHelpers.ts', import.meta.url), 'utf8');
+  assert.match(helpers, /type === 'ksampler' \|\| type === 'ksampleradvanced'/);
+  assert.match(helpers, /includes\('randomnoise'\)/);
+  assert.match(helpers, /includes\('cfgguider'\)/);
+  assert.match(helpers, /includes\('flux2scheduler'\)/);
+  assert.match(helpers, /includes\('ksamplerselect'\)/);
+  assert.match(helpers, /definitions\?\.subgraphs/);
+  assert.match(helpers, /includes\('primitivestring'\)/);
+  assert.match(helpers, /Only populate negative when a second distinct text value is actually present/);
+});
+
+
+test('modular ComfyUI API prompt extracts Flux.2 Klein generation fields', () => {
+  const prompt = 'A photograph of a busy scene of people walking in front of a train during rush hour.';
+  const metadata = parseComfyMetadata({
+    noise: { class_type: 'RandomNoise', inputs: { noise_seed: 432262096973490 } },
+    guider: { class_type: 'CFGGuider', inputs: { cfg: 1 } },
+    schedule: { class_type: 'Flux2Scheduler', inputs: { steps: 20, width: 1024, height: 1024 } },
+    sampler: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } },
+    text: { class_type: 'PrimitiveStringMultiline', inputs: { value: prompt } },
+    model: { class_type: 'UNETLoader', inputs: { unet_name: 'flux-2-klein-9b-nvfp4.safetensors' } }
+  });
+
+  assert.equal(metadata.seed, 432262096973490);
+  assert.equal(metadata.cfg, 1);
+  assert.equal(metadata.steps, 20);
+  assert.equal(metadata.sampler, 'euler');
+  assert.equal(metadata.resolution, '1024x1024');
+  assert.equal(metadata.model, 'flux-2-klein-9b-nvfp4.safetensors');
+  assert.equal(metadata.positive, prompt);
+  assert.equal(metadata.negative, '');
+});
+
+test('modular ComfyUI API metadata resolves linked latent width and height nodes', () => {
+  const metadata = parseComfyMetadata({
+    latent: {
+      class_type: 'EmptyFlux2LatentImage',
+      inputs: { width: ['width-node', 0], height: ['height-node', 0], batch_size: 1 }
+    },
+    'width-node': { class_type: 'PrimitiveInt', inputs: { value: 1024 } },
+    'height-node': { class_type: 'PrimitiveInt', inputs: { value: 768 } }
+  });
+
+  assert.equal(metadata.resolution, '1024x768');
+});
+
+test('classic KSampler API metadata remains supported', () => {
+  const metadata = parseComfyMetadata({
+    sampler: {
+      class_type: 'KSampler',
+      inputs: { seed: 12345, steps: 30, cfg: 7, sampler_name: 'dpmpp_2m', scheduler: 'karras' }
+    }
+  });
+
+  assert.equal(metadata.seed, 12345);
+  assert.equal(metadata.steps, 30);
+  assert.equal(metadata.cfg, 7);
+  assert.equal(metadata.sampler, 'dpmpp_2m');
+  assert.equal(metadata.scheduler, 'karras');
+});
+
+test('workflow subgraph widgets are included when parsing modular ComfyUI graphs', () => {
+  const metadata = parseComfyMetadata({
+    nodes: [],
+    definitions: {
+      subgraphs: [{
+        nodes: [
+          { type: 'RandomNoise', widgets_values: [987654321] },
+          { type: 'CFGGuider', widgets_values: [1.25] },
+          { type: 'Flux2Scheduler', widgets_values: [24, 1024, 1024] },
+          { type: 'KSamplerSelect', widgets_values: ['euler'] },
+          { type: 'PrimitiveStringMultiline', widgets_values: ['A cinematic train station photograph.'] }
+        ]
+      }]
+    }
+  });
+
+  assert.equal(metadata.seed, 987654321);
+  assert.equal(metadata.cfg, 1.25);
+  assert.equal(metadata.steps, 24);
+  assert.equal(metadata.sampler, 'euler');
+  assert.equal(metadata.positive, 'A cinematic train station photograph.');
 });

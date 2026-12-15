@@ -1,5 +1,5 @@
 
-import { ComfyMetadata, FolderNode, GalleryImage } from '../types';
+import type { ComfyMetadata, FolderNode, GalleryImage } from '../types.ts';
 import JSZip from 'jszip';
 
 const getFileExtension = (file: File) => file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -138,112 +138,150 @@ const findResolution = (nodes: any[]): string | null => {
     return null;
 };
 
-// Cache for parsed metadata to avoid expensive re-parsing of large JSON objects
+// Cache parsed metadata by input identity; parsing remains on-demand.
 const metadataCache = new WeakMap<object, any>();
 
-// Shared parser logic
+const getNodeType = (node: any): string => String(node?.type || node?.class_type || '').toLowerCase();
+const getNodeInput = (node: any, ...keys: string[]): any => {
+    for (const key of keys) {
+        const value = node?.inputs?.[key];
+        if (value !== undefined && value !== null && !Array.isArray(value)) return value;
+    }
+    return null;
+};
+const getWidget = (node: any, index: number): any =>
+    Array.isArray(node?.widgets_values) ? node.widgets_values[index] ?? null : null;
+const isLinkValue = (value: any): boolean =>
+    Array.isArray(value) && value.length >= 2 && (typeof value[0] === 'string' || typeof value[0] === 'number');
+
+const collectComfyNodes = (input: any): { nodes: any[]; isWorkflow: boolean } => {
+    const nodes: any[] = [];
+    const seen = new Set<any>();
+    const add = (items: any[]) => {
+        for (const node of items) {
+            if (!node || typeof node !== 'object' || seen.has(node)) continue;
+            seen.add(node);
+            nodes.push(node);
+        }
+    };
+    const isWorkflow = Array.isArray(input.nodes);
+    if (isWorkflow) add(input.nodes);
+    else add(Object.values(input).filter(value => value && typeof value === 'object' && !Array.isArray(value)));
+    // ComfyUI workflow files can keep the actual graph inside subgraph definitions.
+    const subgraphs = input.definitions?.subgraphs;
+    if (Array.isArray(subgraphs)) {
+        for (const subgraph of subgraphs) if (Array.isArray(subgraph?.nodes)) add(subgraph.nodes);
+    }
+    return { nodes, isWorkflow };
+};
+
+const getNodeValue = (node: any, keys: string[], widgetIndex?: number): any => {
+    const direct = getNodeInput(node, ...keys);
+    if (direct !== null) return direct;
+    return widgetIndex === undefined ? null : getWidget(node, widgetIndex);
+};
+
+// Resolve width/height links in API prompt graphs (e.g. EmptyFlux2LatentImage -> PrimitiveInt).
+const findLinkedResolution = (input: any): string | null => {
+    const entries = Object.entries(input).filter((entry): entry is [string, any] =>
+        !!entry[1] && typeof entry[1] === 'object' && !Array.isArray(entry[1]));
+    const byId = new Map(entries);
+    const latent = entries.find(([, node]) =>
+        String(node?.class_type || node?.type || '').toLowerCase().includes('latentimage'))?.[1];
+    if (!latent?.inputs) return null;
+    const resolveDimension = (value: any): number | null => {
+        if (typeof value === 'number' && Number.isFinite(value)) return value;
+        if (!Array.isArray(value) || value.length < 1) return null;
+        const source = byId.get(String(value[0]));
+        const raw = source?.inputs?.value ?? source?.inputs?.width ?? source?.inputs?.height;
+        return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+    };
+    const width = resolveDimension(latent.inputs.width);
+    const height = resolveDimension(latent.inputs.height);
+    return width && height ? `${width}x${height}` : null;
+};
+
+// Shared parser supports classic KSampler workflows and ComfyUI's modular sampler nodes.
 export const parseComfyMetadata = (input: any) => {
     if (!input || typeof input !== 'object') return null;
-    
-    // Return cached result if available
-    if (metadataCache.has(input)) {
-        return metadataCache.get(input);
-    }
-    
+    if (metadataCache.has(input)) return metadataCache.get(input);
+
     const details: any = {
-        model: 'Unknown',
-        clip: null,
-        seed: null,
-        cfg: null,
-        steps: null,
-        sampler: null,
-        scheduler: null,
-        resolution: null,
-        positive: '',
-        negative: ''
+        model: 'Unknown', clip: null, seed: null, cfg: null, steps: null,
+        sampler: null, scheduler: null, resolution: null, positive: '', negative: ''
     };
 
     try {
-        let nodes: any[] = [];
-        let isWorkflow = false;
-
-        // Determine if input is API Prompt (Object) or Workflow (JSON with nodes array)
-        if (input.nodes && Array.isArray(input.nodes)) {
-            nodes = input.nodes;
-            isWorkflow = true;
-        } else {
-            // Assume API format where keys are node IDs
-            nodes = Object.values(input);
-        }
-
-        // Common extraction
+        const { nodes, isWorkflow } = collectComfyNodes(input);
         const foundModel = findModelFilename(nodes);
         if (foundModel) details.model = foundModel;
-
         const foundClip = findClipFilename(nodes);
         if (foundClip) details.clip = foundClip;
-
-        const foundRes = findResolution(nodes);
+        const foundRes = findResolution(nodes) || findLinkedResolution(input);
         if (foundRes) details.resolution = foundRes;
 
-        // KSampler extraction
-        const ksampler = nodes.find(n => {
-            const t = (n.type || n.class_type || "").toLowerCase();
-            return t.includes("ksampler");
+        const classicSampler = nodes.find(node => {
+            const type = getNodeType(node);
+            return type === 'ksampler' || type === 'ksampleradvanced' || type.endsWith('.ksampler');
         });
-
-        if (ksampler) {
-            if (isWorkflow) {
-                 // Heuristic for standard KSampler widget order: seed is often 0 or 1
-                 // [seed, control_after_generate, steps, cfg, sampler_name, scheduler, denoise]
-                 if (ksampler.widgets_values) {
-                     details.seed = ksampler.widgets_values[0];
-                     details.steps = ksampler.widgets_values[2];
-                     details.cfg = ksampler.widgets_values[3];
-                     details.sampler = ksampler.widgets_values[4];
-                     details.scheduler = ksampler.widgets_values[5];
-                 }
+        if (classicSampler) {
+            if (isWorkflow && Array.isArray(classicSampler.widgets_values)) {
+                const values = classicSampler.widgets_values;
+                details.seed = values[0] ?? null;
+                details.steps = values[2] ?? null;
+                details.cfg = values[3] ?? null;
+                details.sampler = values[4] ?? null;
+                details.scheduler = values[5] ?? null;
             } else {
-                if (ksampler.inputs) {
-                    details.seed = ksampler.inputs.seed ?? ksampler.inputs.noise_seed;
-                    details.steps = ksampler.inputs.steps;
-                    details.cfg = ksampler.inputs.cfg;
-                    details.sampler = ksampler.inputs.sampler_name;
-                    details.scheduler = ksampler.inputs.scheduler;
-                }
+                details.seed = getNodeValue(classicSampler, ['seed', 'noise_seed']);
+                details.steps = getNodeValue(classicSampler, ['steps']);
+                details.cfg = getNodeValue(classicSampler, ['cfg']);
+                details.sampler = getNodeValue(classicSampler, ['sampler_name']);
+                details.scheduler = getNodeValue(classicSampler, ['scheduler']);
             }
         }
 
-        // Text Prompts
-        // Looking for CLIPTextEncode nodes.
-        // In workflow, it's hard to know which is positive/negative without link tracing.
-        // We will just grab the first two distinct text values.
-        const textNodes = nodes.filter(n => {
-             const t = (n.type || n.class_type || "").toLowerCase();
-             return t.includes("cliptext") || t.includes("prompts");
-        });
+        // Modular sampler pipeline: noise, guider, scheduler and sampler are independent nodes.
+        const noise = nodes.find(node => getNodeType(node).includes('randomnoise'));
+        const guider = nodes.find(node => getNodeType(node).includes('cfgguider'));
+        const scheduler = nodes.find(node => getNodeType(node).includes('flux2scheduler') || getNodeType(node).includes('scheduler'));
+        const sampler = nodes.find(node => getNodeType(node).includes('ksamplerselect') || getNodeType(node).includes('samplerselect'));
+        if (details.seed == null && noise) details.seed = getNodeValue(noise, ['noise_seed', 'seed'], 0);
+        if (details.cfg == null && guider) details.cfg = getNodeValue(guider, ['cfg', 'guidance'], 0);
+        if (details.steps == null && scheduler) details.steps = getNodeValue(scheduler, ['steps'], 0);
+        if (details.sampler == null && sampler) details.sampler = getNodeValue(sampler, ['sampler_name', 'sampler'], 0);
+        if (details.scheduler == null && scheduler) {
+            const schedulerName = getNodeInput(scheduler, 'scheduler');
+            if (typeof schedulerName === 'string') details.scheduler = schedulerName;
+        }
 
+        // Resolve prompt text from primitive string nodes as well as CLIP text encoders.
+        // Linked CLIP inputs are not treated as literal text; the primitive node owns the value.
+        const promptNodes = nodes.filter(node => {
+            const type = getNodeType(node);
+            return type.includes('primitivestring') || type === 'string' ||
+                type.includes('cliptextencode') || type.includes('textencode') || type.includes('prompt');
+        });
         const texts: string[] = [];
-        textNodes.forEach(n => {
-            let text = "";
-            if (n.widgets_values) text = n.widgets_values[0];
-            else if (n.inputs) text = n.inputs.text || n.inputs.string; // 'string' is sometimes used in primitive nodes
-            
-            if (typeof text === 'string' && text.length > 5 && !texts.includes(text)) {
-                texts.push(text);
+        for (const node of promptNodes) {
+            const type = getNodeType(node);
+            let value: any = null;
+            if (type.includes('primitivestring')) {
+                value = getNodeInput(node, 'value', 'string', 'text') ?? getWidget(node, 0);
+            } else {
+                value = getNodeInput(node, 'text', 'string', 'prompt');
+                if (value == null && !isLinkValue(value)) value = getWidget(node, 0);
             }
-        });
-
-        if (texts.length > 0) details.positive = texts[0]; 
-        if (texts.length > 1) details.negative = texts[1]; 
-
-    } catch (e) {
-        console.error("Metadata parse error", e);
+            if (typeof value === 'string' && value.trim().length > 0 && !texts.includes(value)) texts.push(value);
+        }
+        if (texts.length > 0) details.positive = texts[0];
+        // Only populate negative when a second distinct text value is actually present.
+        if (texts.length > 1) details.negative = texts[1];
+    } catch (error) {
+        console.error('Metadata parse error', error);
     }
-    
-    // Cache the result
+
     metadataCache.set(input, details);
-    
     return details;
 };
 

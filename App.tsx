@@ -894,6 +894,48 @@ export const App: React.FC = () => {
     closeContextMenu();
   };
 
+  const handleCopyMetadataText = async (value: string, label: string) => {
+      if (!value || value.length > 1024 * 1024) {
+          alert(value ? `${label} is too large to copy (1 MiB limit).` : `No ${label.toLowerCase()} is available.`);
+          return;
+      }
+      try {
+          if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+          await navigator.clipboard.writeText(value);
+          handleSound('success');
+      } catch {
+          alert(`Could not copy ${label}. Check clipboard permissions and try again.`);
+      }
+  };
+
+  const handleExportMetadataJson = () => {
+      if (!activeMetadataImage) return;
+      const payload = {
+          ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}),
+          ...(activeMetadataImage.metadata?.workflow !== undefined ? { workflow: activeMetadataImage.metadata.workflow } : {})
+      };
+      if (Object.keys(payload).length === 0) {
+          alert('No ComfyUI metadata is available for this file.');
+          return;
+      }
+      const content = JSON.stringify(payload, null, 2);
+      if (content.length > 16 * 1024 * 1024) {
+          alert('Metadata export exceeds the 16 MiB safety limit.');
+          return;
+      }
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeName = activeMetadataImage.name.replace(/\.[^/.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'comfyui_metadata';
+      link.href = url;
+      link.download = `${safeName}_metadata.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      handleSound('success');
+  };
+
   const handleCompareTwo = (id1: string, id2: string) => {
       const first = images.find(image => image.id === id1);
       const second = images.find(image => image.id === id2);
@@ -1408,6 +1450,26 @@ export const App: React.FC = () => {
                                         </div>
                                         {activeMetadataImage.type !== 'json' && (
                                             <button onClick={() => setFullscreenImageId(activeMetadataImage.id)} className="w-full py-3 bg-primary hover:brightness-110 text-white rounded-xl text-sm font-bold shadow-lg shadow-[var(--accent-glow)] transition-all hover:scale-[1.02] hover-glow">Open Viewer</button>
+                                        )}
+                                        {(activeMetadataImage.metadata?.prompt !== undefined || activeMetadataImage.metadata?.workflow !== undefined) && (
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {parsedInspectorMetadata?.positive && (
+                                                    <button type="button" onClick={() => void handleCopyMetadataText(parsedInspectorMetadata.positive, 'Positive prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                        <Copy size={13} /> Copy positive
+                                                    </button>
+                                                )}
+                                                {parsedInspectorMetadata?.negative && (
+                                                    <button type="button" onClick={() => void handleCopyMetadataText(parsedInspectorMetadata.negative, 'Negative prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                        <Copy size={13} /> Copy negative
+                                                    </button>
+                                                )}
+                                                <button type="button" onClick={() => void handleCopyMetadataText(JSON.stringify({ ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}), ...(activeMetadataImage.metadata?.workflow !== undefined ? { workflow: activeMetadataImage.metadata.workflow } : {}) }, null, 2), 'Raw metadata')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                    <Copy size={13} /> Copy metadata
+                                                </button>
+                                                <button type="button" onClick={handleExportMetadataJson} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                    <Download size={13} /> Export JSON
+                                                </button>
+                                            </div>
                                         )}
                                         {parsedInspectorMetadata ? (
                                             <div className="space-y-4">
