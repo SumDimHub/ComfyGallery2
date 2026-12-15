@@ -907,9 +907,16 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const isMirroredLayout = settings.layout === 'left' || settings.layout === 'reverse';
     const handleMouseMove = (e: MouseEvent) => {
-        if (isResizingLeft.current) setLeftSidebarWidth(Math.max(200, Math.min(600, e.clientX)));
-        if (isResizingRight.current) setRightSidebarWidth(Math.max(250, Math.min(800, window.innerWidth - e.clientX)));
+        if (isResizingLeft.current) {
+            const width = isMirroredLayout ? window.innerWidth - e.clientX : e.clientX;
+            setLeftSidebarWidth(Math.max(200, Math.min(600, width)));
+        }
+        if (isResizingRight.current) {
+            const width = isMirroredLayout ? e.clientX : window.innerWidth - e.clientX;
+            setRightSidebarWidth(Math.max(250, Math.min(800, width)));
+        }
     };
     const handleMouseUp = () => { 
         if (isResizingLeft.current || isResizingRight.current) {
@@ -923,7 +930,7 @@ export const App: React.FC = () => {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     return () => { window.removeEventListener('mousemove', handleMouseMove); window.removeEventListener('mouseup', handleMouseUp); };
-  }, []);
+  }, [settings.layout]);
   const startResizingLeft = () => { isResizingLeft.current = true; setIsResizing(true); document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; };
   const startResizingRight = () => { isResizingRight.current = true; setIsResizing(true); document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; };
 
