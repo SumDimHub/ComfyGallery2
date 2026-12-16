@@ -281,3 +281,18 @@ test('workflow subgraph widgets are included when parsing modular ComfyUI graphs
   assert.equal(metadata.sampler, 'euler');
   assert.equal(metadata.positive, 'A cinematic train station photograph.');
 });
+
+
+test('video storyboard is generated locally from eight evenly spaced frames and can be exported', () => {
+  const storyboard = fs.readFileSync(new URL('../components/VideoStoryboard.tsx', import.meta.url), 'utf8');
+  const viewer = fs.readFileSync(new URL('../components/ImageViewer.tsx', import.meta.url), 'utf8');
+  assert.match(storyboard, /const FRAME_COUNT = 8/);
+  assert.match(storyboard, /video\.duration \* \(\(index \+ 0\.5\) \/ FRAME_COUNT\)/);
+  assert.match(storyboard, /context\.drawImage\(video/);
+  assert.match(storyboard, /canvas\.toBlob/);
+  assert.match(storyboard, /storyboardUrl/);
+  assert.match(storyboard, /_storyboard\.png/);
+  assert.match(viewer, /<VideoStoryboard src=\{image\.url\}/);
+  assert.match(viewer, /title="Extract a video storyboard"/);
+  assert.doesNotMatch(storyboard, /fetch\(|invoke\(|https?:\/\//);
+});
