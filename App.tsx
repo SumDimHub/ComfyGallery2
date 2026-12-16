@@ -17,7 +17,7 @@ import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode,
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
 import { v4 as uuidv4 } from 'uuid';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 // --- Color Utils ---
 const getColorHex = (name: string): string => {
@@ -277,6 +277,114 @@ const ImageCard = React.memo(({
     );
 });
 
+// --- Native application exit transition ---
+const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
+    const [step, setStep] = useState(0);
+    const [progress, setProgress] = useState(8);
+    const reduceMotion = useReducedMotion();
+
+    useEffect(() => {
+        const sequence = [
+            { label: "Preparing application exit", detail: "Finishing the current workspace session", progress: 28, time: 0 },
+            { label: "Releasing media previews", detail: "Cleaning up temporary gallery resources", progress: 68, time: 420 },
+            { label: "Closing ComfyGallery", detail: "Handing control to the native application", progress: 100, time: 840 },
+        ];
+        const timers = sequence.map((item, index) => window.setTimeout(() => {
+            setStep(index);
+            setProgress(item.progress);
+        }, reduceMotion ? 0 : item.time));
+
+        const exitTimer = window.setTimeout(async () => {
+            try {
+                await invoke('shutdown_app');
+            } catch (error) {
+                console.error('Native application shutdown failed', error);
+                onFailure();
+            }
+        }, reduceMotion ? 80 : 1320);
+
+        return () => {
+            timers.forEach(window.clearTimeout);
+            window.clearTimeout(exitTimer);
+        };
+    }, [onFailure, reduceMotion]);
+
+    const current = [
+        { label: "Preparing application exit", detail: "Finishing the current workspace session" },
+        { label: "Releasing media previews", detail: "Cleaning up temporary gallery resources" },
+        { label: "Closing ComfyGallery", detail: "Handing control to the native application" },
+    ][step];
+
+    return (
+        <div className="fixed inset-0 z-[1000] flex min-h-screen w-screen items-center justify-center overflow-hidden bg-[#090b10] text-white select-none">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(56,112,150,0.18),transparent_48%),linear-gradient(145deg,#101722_0%,#090b10_58%,#07090d_100%)]" />
+            <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
+            <motion.div
+                initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 flex w-full max-w-[420px] flex-col items-center px-8"
+            >
+                <div className="relative mb-10 flex h-28 w-28 items-center justify-center">
+                    <motion.div
+                        className="absolute inset-0 rounded-[2rem] border border-sky-300/20"
+                        animate={reduceMotion ? { rotate: 0, scale: 1 } : { rotate: 360, scale: [1, 1.045, 1] }}
+                        transition={reduceMotion ? { duration: 0 } : { rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 2.8, repeat: Infinity, ease: "easeInOut" } }}
+                    />
+                    <motion.div
+                        className="absolute inset-[9px] rounded-[1.55rem] border border-white/10 bg-white/[0.045] shadow-[0_12px_48px_rgba(0,0,0,.28)] backdrop-blur-xl"
+                        animate={reduceMotion ? { opacity: 1 } : { opacity: [0.72, 1, 0.72] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                    <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-200/15 bg-sky-300/[0.09] text-sky-200 shadow-[0_0_34px_rgba(56,189,248,.12)]">
+                        <Power size={27} strokeWidth={1.6} />
+                    </div>
+                    <motion.div
+                        className="absolute -inset-1 rounded-[2.35rem] border border-sky-200/10"
+                        animate={reduceMotion ? { scale: 1, opacity: 0.4 } : { scale: [0.94, 1.08, 0.94], opacity: [0.22, 0.62, 0.22] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                </div>
+
+                <div className="mb-8 text-center">
+                    <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.34em] text-sky-200/65">ComfyGallery 2</div>
+                    <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-white">Until next time.</h1>
+                    <p className="mt-2 text-[13px] text-slate-400">Closing your creative workspace</p>
+                </div>
+
+                <div className="w-full rounded-2xl border border-white/[0.075] bg-white/[0.035] p-5 shadow-[0_18px_60px_rgba(0,0,0,.22)] backdrop-blur-xl">
+                    <div className="mb-3 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Exit sequence</span>
+                        <span className="font-mono text-[11px] tabular-nums text-sky-200">{progress}%</span>
+                    </div>
+                    <div className="h-[3px] overflow-hidden rounded-full bg-white/[0.08]">
+                        <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-200 shadow-[0_0_14px_rgba(56,189,248,.45)]"
+                            animate={{ width: `${progress}%` }}
+                            transition={{ duration: reduceMotion ? 0 : 0.48, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                    </div>
+                    <div className="mt-5 flex min-h-[48px] items-start gap-3">
+                        <motion.div
+                            key={step}
+                            initial={{ scale: 0.6, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-300/10 text-sky-200"
+                        >
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        </motion.div>
+                        <motion.div key={current.label} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>
+                            <div className="text-[12px] font-medium text-slate-100">{current.label}</div>
+                            <div className="mt-1 text-[11px] text-slate-500">{current.detail}</div>
+                        </motion.div>
+                    </div>
+                </div>
+                <div className="mt-7 text-[9px] font-medium uppercase tracking-[0.24em] text-slate-600">Made for your ComfyUI library</div>
+            </motion.div>
+        </div>
+    );
+};
+
 type ViewType = 'folder' | 'favorites' | 'playlist';
 
 export const App: React.FC = () => {
@@ -285,7 +393,8 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
 
-  const isShuttingDownRef = useRef(false);
+  const [isShutdown, setIsShutdown] = useState(false);
+  const shutdownStartedRef = useRef(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [viewportMode, setViewportMode] = useState<'pc' | 'tablet' | 'mobile'>('pc');
   
@@ -552,6 +661,7 @@ export const App: React.FC = () => {
           clearTimeout(clickTimeoutRef.current);
           clickTimeoutRef.current = null;
           // Double Click Action: Open Viewer
+          setSelectedMetadataImageId(id);
           setFullscreenImageId(id);
           return;
       }
@@ -620,22 +730,21 @@ export const App: React.FC = () => {
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => { if (event.target.files) await processFiles(Array.from(event.target.files) as File[]); if (fileInputRef.current) fileInputRef.current.value = ''; if (folderInputRef.current) folderInputRef.current.value = ''; };
-  const handleShutdown = async () => {
-    if (isShuttingDownRef.current) return;
-    isShuttingDownRef.current = true;
-
-    try {
-      // Release gallery-owned object URLs before asking the native host to exit.
+  const handleShutdown = () => {
+      if (shutdownStartedRef.current) return;
+      shutdownStartedRef.current = true;
+      handleSound('logout');
+      // Release gallery-owned object URLs before the native host exits.
       images.forEach(image => {
-        if (image.url?.startsWith('blob:')) URL.revokeObjectURL(image.url);
+          if (image.url?.startsWith('blob:')) URL.revokeObjectURL(image.url);
       });
-      await invoke('shutdown_app');
-    } catch (error) {
-      isShuttingDownRef.current = false;
-      console.error('Native application shutdown failed', error);
-      window.alert('ComfyGallery could not shut down cleanly. Please close the window using its title-bar close button.');
-    }
+      setIsShutdown(true);
   };
+  const handleShutdownFailure = useCallback(() => {
+      shutdownStartedRef.current = false;
+      setIsShutdown(false);
+      window.alert('ComfyGallery could not complete the native shutdown. Please use the window close button.');
+  }, []);
 
   const getContainerClass = () => {
       switch (settings.layout) {
@@ -785,6 +894,48 @@ export const App: React.FC = () => {
     closeContextMenu();
   };
 
+  const handleCopyMetadataText = async (value: string, label: string) => {
+      if (!value || value.length > 1024 * 1024) {
+          alert(value ? `${label} is too large to copy (1 MiB limit).` : `No ${label.toLowerCase()} is available.`);
+          return;
+      }
+      try {
+          if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+          await navigator.clipboard.writeText(value);
+          handleSound('success');
+      } catch {
+          alert(`Could not copy ${label}. Check clipboard permissions and try again.`);
+      }
+  };
+
+  const handleExportMetadataJson = () => {
+      if (!activeMetadataImage) return;
+      const payload = {
+          ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}),
+          ...(activeMetadataImage.metadata?.workflow !== undefined ? { workflow: activeMetadataImage.metadata.workflow } : {})
+      };
+      if (Object.keys(payload).length === 0) {
+          alert('No ComfyUI metadata is available for this file.');
+          return;
+      }
+      const content = JSON.stringify(payload, null, 2);
+      if (content.length > 16 * 1024 * 1024) {
+          alert('Metadata export exceeds the 16 MiB safety limit.');
+          return;
+      }
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeName = activeMetadataImage.name.replace(/\.[^/.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'comfyui_metadata';
+      link.href = url;
+      link.download = `${safeName}_metadata.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      handleSound('success');
+  };
+
   const handleCompareTwo = (id1: string, id2: string) => {
       const first = images.find(image => image.id === id1);
       const second = images.find(image => image.id === id2);
@@ -799,9 +950,16 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const isMirroredLayout = settings.layout === 'left' || settings.layout === 'reverse';
     const handleMouseMove = (e: MouseEvent) => {
-        if (isResizingLeft.current) setLeftSidebarWidth(Math.max(200, Math.min(600, e.clientX)));
-        if (isResizingRight.current) setRightSidebarWidth(Math.max(250, Math.min(800, window.innerWidth - e.clientX)));
+        if (isResizingLeft.current) {
+            const width = isMirroredLayout ? window.innerWidth - e.clientX : e.clientX;
+            setLeftSidebarWidth(Math.max(200, Math.min(600, width)));
+        }
+        if (isResizingRight.current) {
+            const width = isMirroredLayout ? e.clientX : window.innerWidth - e.clientX;
+            setRightSidebarWidth(Math.max(250, Math.min(800, width)));
+        }
     };
     const handleMouseUp = () => { 
         if (isResizingLeft.current || isResizingRight.current) {
@@ -815,7 +973,7 @@ export const App: React.FC = () => {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     return () => { window.removeEventListener('mousemove', handleMouseMove); window.removeEventListener('mouseup', handleMouseUp); };
-  }, []);
+  }, [settings.layout]);
   const startResizingLeft = () => { isResizingLeft.current = true; setIsResizing(true); document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; };
   const startResizingRight = () => { isResizingRight.current = true; setIsResizing(true); document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; };
 
@@ -839,6 +997,7 @@ export const App: React.FC = () => {
       window.addEventListener('keydown', handleGlobalKeyDown); return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [filteredImages, activeFullscreenImage, selectedImageIds]);
 
+  if (isShutdown) return <ShutdownScreen onFailure={handleShutdownFailure} />;
 
 
   return (
@@ -860,7 +1019,7 @@ export const App: React.FC = () => {
         >
             
             {/* Floating Header - Using Grid to fix overlap */}
-            <header className={`h-16 shrink-0 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center px-4 gap-4 z-30 relative glass-panel overflow-visible ${getPanelClass()}`} data-tauri-drag-region>
+            <header className={`app-header h-16 shrink-0 grid grid-cols-[auto_minmax(260px,1fr)_auto] md:grid-cols-[minmax(180px,1fr)_minmax(320px,680px)_minmax(240px,1fr)] items-center px-4 gap-4 z-30 relative glass-panel overflow-visible ${getPanelClass()}`} data-tauri-drag-region>
                 {/* Left Section */}
                 <div className="flex items-center gap-4 pointer-events-auto relative z-10 justify-self-start min-w-0">
                     <button onClick={() => setLeftSidebarOpen(!leftSidebarOpen)} className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-dim)] hover:text-[var(--text-main)] transition shadow-sm border border-transparent hover:border-white/5 hover-glow shrink-0">
@@ -996,7 +1155,7 @@ export const App: React.FC = () => {
 
                 {/* Right Section: Tools (Same as before) */}
                 <div className="flex items-center gap-2 pointer-events-auto relative z-10 justify-end justify-self-end min-w-0 col-start-3">
-                    <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+                    <div className="app-toolbar flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0" aria-label="Workspace tools">
                         {/* ... Existing buttons ... */}
                         <button onClick={() => setSettings({...settings, nsfwBlur: !settings.nsfwBlur})} className={`p-2.5 rounded-xl transition-all border border-transparent hover-glow shrink-0 ${settings.nsfwBlur ? 'bg-red-500/20 text-red-500 border-red-500/30' : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-white/10'}`} title="Toggle NSFW Blur">
                             <EyeIcon size={20} />
@@ -1088,7 +1247,7 @@ export const App: React.FC = () => {
                                         <button onClick={() => fileInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-main)]"><Upload size={16} /> Files</button>
                                         <button onClick={() => folderInputRef.current?.click()} className="py-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--text-dim)] hover:text-[var(--text-main)]"><FolderInput size={16} /> Folder</button>
                                     </div>
-                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${settings.layout === 'reverse' ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
+                                    <div className={`resizer absolute top-0 h-full w-1 cursor-col-resize hover:bg-primary/50 z-50 ${(settings.layout === 'left' || settings.layout === 'reverse') ? 'left-0' : 'right-0'}`} onMouseDown={startResizingLeft} />
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -1292,6 +1451,26 @@ export const App: React.FC = () => {
                                         {activeMetadataImage.type !== 'json' && (
                                             <button onClick={() => setFullscreenImageId(activeMetadataImage.id)} className="w-full py-3 bg-primary hover:brightness-110 text-white rounded-xl text-sm font-bold shadow-lg shadow-[var(--accent-glow)] transition-all hover:scale-[1.02] hover-glow">Open Viewer</button>
                                         )}
+                                        {(activeMetadataImage.metadata?.prompt !== undefined || activeMetadataImage.metadata?.workflow !== undefined) && (
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {parsedInspectorMetadata?.positive && (
+                                                    <button type="button" onClick={() => void handleCopyMetadataText(parsedInspectorMetadata.positive, 'Positive prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                        <Copy size={13} /> Copy positive
+                                                    </button>
+                                                )}
+                                                {parsedInspectorMetadata?.negative && (
+                                                    <button type="button" onClick={() => void handleCopyMetadataText(parsedInspectorMetadata.negative, 'Negative prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                        <Copy size={13} /> Copy negative
+                                                    </button>
+                                                )}
+                                                <button type="button" onClick={() => void handleCopyMetadataText(JSON.stringify({ ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}), ...(activeMetadataImage.metadata?.workflow !== undefined ? { workflow: activeMetadataImage.metadata.workflow } : {}) }, null, 2), 'Raw metadata')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                    <Copy size={13} /> Copy metadata
+                                                </button>
+                                                <button type="button" onClick={handleExportMetadataJson} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
+                                                    <Download size={13} /> Export JSON
+                                                </button>
+                                            </div>
+                                        )}
                                         {parsedInspectorMetadata ? (
                                             <div className="space-y-4">
                                                 {/* ... (Metadata display) ... */}
@@ -1304,17 +1483,15 @@ export const App: React.FC = () => {
                                                     {parsedInspectorMetadata.resolution && <div className="bg-white/5 p-3 rounded-2xl border border-white/5 col-span-2"><span className="text-[10px] text-gray-500 uppercase block mb-1">Resolution</span><span className="text-xs font-mono text-blue-300">{parsedInspectorMetadata.resolution}</span></div>}
                                                 </div>
                                                 {parsedInspectorMetadata.positive && (
-                                                    <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-2xl text-[11px] text-green-200 leading-relaxed max-h-32 overflow-y-auto custom-scrollbar relative group">
+                                                    <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-2xl text-[11px] text-green-200 leading-relaxed max-h-64 overflow-y-auto custom-scrollbar relative group">
                                                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-green-500">Positive</span></div>
                                                         {parsedInspectorMetadata.positive}
                                                     </div>
                                                 )}
-                                                {parsedInspectorMetadata.negative && (
-                                                    <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-[11px] text-red-200 leading-relaxed max-h-32 overflow-y-auto custom-scrollbar relative group">
-                                                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-red-500">Negative</span></div>
-                                                        {parsedInspectorMetadata.negative}
-                                                    </div>
-                                                )}
+                                                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-[12px] text-red-200 leading-relaxed max-h-64 overflow-y-auto custom-scrollbar relative group">
+                                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100"><span className="text-[9px] uppercase font-bold text-red-500">Negative</span></div>
+                                                    {parsedInspectorMetadata.negative || 'No negative prompt found in this workflow.'}
+                                                </div>
                                             </div>
                                         ) : (
                                             (activeMetadataImage.metadata?.prompt || activeMetadataImage.metadata?.workflow) ? 

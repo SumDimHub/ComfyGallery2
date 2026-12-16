@@ -146,7 +146,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
   };
 
   return (
-    <div className="h-full flex flex-col animate-in slide-in-from-right backdrop-blur-3xl bg-black/50">
+    <div className="h-full flex flex-col bg-transparent">
       <div className="flex items-center justify-between p-8 border-b border-white/10 shrink-0">
         <h2 className="text-3xl font-bold text-[var(--text-main)] tracking-tight flex items-center gap-4"><Monitor size={32} /> Settings</h2>
         <button onClick={onClose} className="p-3 hover:bg-white/10 rounded-full text-[var(--text-dim)] hover:text-white transition hover-glow">
@@ -169,8 +169,26 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
       <div className="flex-1 p-10 overflow-y-auto custom-scrollbar">
             {activeSection === 'general' && (
                 <div className="space-y-10 max-w-4xl mx-auto">
+                     <div className="space-y-4">
+                        <label className="text-lg font-bold text-[var(--text-main)] flex items-center gap-2"><ShieldAlert size={20} className="text-red-500"/> Content Safety</label>
+                        <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between">
+                            <div>
+                                <span className="block text-base font-medium text-[var(--text-main)]">NSFW Blur</span>
+                                <span className="text-xs text-[var(--text-dim)]">Blur sensitive content in the gallery grid.</span>
+                            </div>
+                            <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="nsfw-toggle" checked={settings.nsfwBlur} onChange={(e) => onUpdateSettings({...settings, nsfwBlur: e.target.checked})} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 transform translate-x-0 checked:translate-x-6 checked:border-primary"/>
+                                <label htmlFor="nsfw-toggle" className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer transition-colors ${settings.nsfwBlur ? 'bg-primary' : 'bg-gray-700'}`}></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {activeSection === 'interface' && (
+                <div className="space-y-10 max-w-4xl mx-auto">
                     <div className="space-y-4">
-                        <label className="text-lg font-bold text-[var(--text-main)]">Theme Mode</label>
+                        <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider">Theme Mode</label>
                         <div className="flex gap-4">
                             <button onClick={() => onUpdateSettings({...settings, themeMode: 'light'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.themeMode === 'light' ? 'border-primary bg-primary/10 text-primary' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Light</button>
                             <button onClick={() => onUpdateSettings({...settings, themeMode: 'dark'})} className={`flex-1 p-4 rounded-xl border-2 transition-all font-medium ${settings.themeMode === 'dark' ? 'border-blue-500 bg-blue-500/10 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-white/10 text-[var(--text-dim)] hover:border-white/30'}`}>Dark</button>
@@ -185,7 +203,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                     </div>
 
                     <div className="space-y-4">
-                        <label className="text-lg font-bold text-[var(--text-main)]">Visual Style</label>
+                        <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider">Visual Style</label>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {VISUAL_STYLES.map(t => {
                                 const isSelected = settings.visualStyle === t.id || (t.id === 'macos27' && settings.visualStyle === 'golden-gate');
@@ -213,24 +231,6 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                         </div>
                     </div>
 
-                     <div className="space-y-4">
-                        <label className="text-lg font-bold text-[var(--text-main)] flex items-center gap-2"><ShieldAlert size={20} className="text-red-500"/> Content Safety</label>
-                        <div className="bg-white/5 p-6 rounded-3xl border border-white/10 flex items-center justify-between">
-                            <div>
-                                <span className="block text-base font-medium text-[var(--text-main)]">NSFW Blur</span>
-                                <span className="text-xs text-[var(--text-dim)]">Blur sensitive content in the gallery grid.</span>
-                            </div>
-                            <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
-                                <input type="checkbox" name="toggle" id="nsfw-toggle" checked={settings.nsfwBlur} onChange={(e) => onUpdateSettings({...settings, nsfwBlur: e.target.checked})} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 transform translate-x-0 checked:translate-x-6 checked:border-primary"/>
-                                <label htmlFor="nsfw-toggle" className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer transition-colors ${settings.nsfwBlur ? 'bg-primary' : 'bg-gray-700'}`}></label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {activeSection === 'interface' && (
-                <div className="space-y-10 max-w-4xl mx-auto">
                     <div className="space-y-4">
                         <label className="text-sm font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-2"><Palette size={16} /> Primary UI Color</label>
                         <div className="flex flex-wrap gap-4">
@@ -282,11 +282,11 @@ const Settings: React.FC<SettingsProps> = ({ onClose, settings, onUpdateSettings
                                     className={`gallery-layout-option ${settings.layout === l.id ? 'is-selected' : ''}`}
                                 >
                                     <span className={`gallery-layout-preview gallery-layout-preview--${l.id}`} aria-hidden="true">
-                                        <span className="gallery-layout-preview__sidebar" />
+                                        <span className="gallery-layout-preview__sidebar"><i /><i /><i /><i /></span>
                                         <span className="gallery-layout-preview__content">
-                                            <i /><i /><i /><i /><i /><i />
+                                            <i /><i /><i /><i /><i /><i /><i /><i />
                                         </span>
-                                        <span className="gallery-layout-preview__inspector" />
+                                        <span className="gallery-layout-preview__inspector"><i /><i /><i /></span>
                                     </span>
                                     <span className="gallery-layout-option__title">{l.label}</span>
                                     <span className="gallery-layout-option__description">{l.desc}</span>
