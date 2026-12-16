@@ -13,7 +13,6 @@ const CELL_HEIGHT = 220;
 
 const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [frames, setFrames] = useState<string[]>([]);
   const [storyboardUrl, setStoryboardUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -21,6 +20,9 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
   useEffect(() => {
     let cancelled = false;
     let outputUrl: string | null = null;
+    setStatus('loading');
+    setError('');
+    setStoryboardUrl(null);
 
     const generate = async () => {
       const video = videoRef.current;
@@ -53,7 +55,6 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
 
         context.fillStyle = '#101216';
         context.fillRect(0, 0, canvas.width, canvas.height);
-        const captured: string[] = [];
 
         for (let index = 0; index < FRAME_COUNT; index += 1) {
           if (cancelled) return;
@@ -83,7 +84,6 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
           context.fillStyle = '#f3f4f6';
           context.font = '12px sans-serif';
           context.fillText(`Frame ${index + 1} · ${timestamp.toFixed(1)}s`, column * CELL_WIDTH + 10, row * CELL_HEIGHT + CELL_HEIGHT - 10);
-          captured.push(canvas.toDataURL('image/jpeg', 0.82));
         }
 
         if (cancelled) return;
@@ -92,7 +92,6 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
         });
         if (cancelled) return;
         outputUrl = URL.createObjectURL(blob);
-        setFrames(captured);
         setStoryboardUrl(outputUrl);
         setStatus('ready');
       } catch (cause) {
@@ -142,16 +141,9 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
         </div>
         {status === 'loading' && <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-gray-300"><Loader2 size={20} className="animate-spin" /> Extracting 8 representative frames…</div>}
         {status === 'error' && <p role="alert" className="rounded-lg bg-red-500/10 p-4 text-sm text-red-200">{error}</p>}
-        {status === 'ready' && (
+        {status === 'ready' && storyboardUrl && (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {frames.map((frame, index) => (
-                <figure key={index} className="overflow-hidden rounded-lg border border-white/10 bg-black/30">
-                  <img src={frame} alt={`Storyboard frame ${index + 1}`} className="aspect-video w-full object-contain" />
-                  <figcaption className="px-2 py-1.5 text-xs text-gray-400">Frame {index + 1}</figcaption>
-                </figure>
-              ))}
-            </div>
+            <img src={storyboardUrl} alt="Eight-frame video storyboard contact sheet" className="w-full rounded-lg border border-white/10 bg-black/30" />
             <p className="mt-3 text-xs text-gray-500">Eight evenly spaced frames. The original video is unchanged.</p>
           </>
         )}
