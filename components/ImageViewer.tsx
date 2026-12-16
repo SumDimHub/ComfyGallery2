@@ -4,12 +4,13 @@ import {
   X, ChevronLeft, ChevronRight, ChevronDown, Download, Copy, Wand2, Loader2, 
   Play, Pause, Volume2, VolumeX, Columns, Repeat, Repeat1, Shuffle,
   List, Scissors, Layers, FileJson, Cpu, Box, Hash, TextCursorInput, Monitor,
-  Music, Heart, Check, SplitSquareHorizontal, Maximize2, Zap
+  Music, Heart, Check, SplitSquareHorizontal, Maximize2, Zap, Film
 } from './Icons';
 import { GalleryImage, LoopMode } from '../types';
 import { readFileAsBase64, parseComfyMetadata } from '../utils/fileHelpers';
 import { playSound } from '../utils/soundUtils';
 import { motion, AnimatePresence } from 'motion/react';
+import VideoStoryboard from './VideoStoryboard';
 
 interface ImageViewerProps {
   image: GalleryImage;
@@ -40,6 +41,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
   const [loopMode, setLoopMode] = useState<LoopMode>(LoopMode.LOOP);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [playbackDirection, setPlaybackDirection] = useState(1); // 1 = forward, -1 = reverse
+  const [showStoryboard, setShowStoryboard] = useState(false);
 
   const currentIndex = allImages.findIndex(i => i.id === image.id);
   const compareImage = allImages.find(i => i.id === compareImageId && i.id !== image.id && i.type === 'image');
@@ -267,6 +269,9 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
                         <button onClick={() => setIsMuted(!isMuted)} className={`transition ${isMuted ? 'text-red-400' : 'text-white'}`}>
                             {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                         </button>
+                        <button onClick={() => { videoRef.current?.pause(); setIsPlaying(false); setShowStoryboard(true); }} className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20" title="Extract a video storyboard">
+                            <Film size={16} /> Storyboard
+                        </button>
                     </motion.div>
                 )}
 
@@ -384,6 +389,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
                  )}
             </motion.div>
         </div>
+        {showStoryboard && <VideoStoryboard src={image.url} name={image.name} onClose={() => setShowStoryboard(false)} />}
     </motion.div>
   );
 };
