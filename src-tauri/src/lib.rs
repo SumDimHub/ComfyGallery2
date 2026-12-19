@@ -14,10 +14,7 @@ fn shutdown_app(app: tauri::AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![
-            shutdown_app,
-            get_media_engine_status
-        ])
+        .invoke_handler(tauri::generate_handler![shutdown_app, get_media_engine_status])
         .run(tauri::generate_context!())
         .expect("error while running ComfyGallery");
 }
