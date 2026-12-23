@@ -3,7 +3,9 @@ use std::{
     env,
     ffi::OsStr,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
+    thread,
+    time::{Duration, Instant},
 };
 
 #[derive(Debug, Default, Serialize)]
@@ -35,21 +37,49 @@ fn inspect_tool(name: &str) -> ToolStatus {
         return ToolStatus::default();
     };
 
-    // Invoke the discovered executable directly; no shell or interpolated command string.
-    let version = Command::new(&executable)
-        .arg("-version")
-        .output()
-        .ok()
-        .and_then(|output| {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            first_non_empty_line(&format!("{stdout}\n{stderr}"))
-        });
+    // Only mark a tool available when it responds successfully. The bounded direct
+    // invocation prevents a broken executable on PATH from hanging application startup.
+    let version = query_version(&executable);
 
     ToolStatus {
-        available: true,
+        available: version.is_some(),
         executable: Some(executable.to_string_lossy().into_owned()),
         version,
+    }
+}
+
+const VERSION_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+
+fn query_version(executable: &Path) -> Option<String> {
+    let mut child = Command::new(executable)
+        .arg("-version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .ok()?;
+
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let output = child.wait_with_output().ok()?;
+                if !status.success() {
+                    return None;
+                }
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                return first_non_empty_line(&format!("{stdout}\\n{stderr}"));
+            }
+            Ok(None) if started.elapsed() < VERSION_PROBE_TIMEOUT => {
+                thread::sleep(Duration::from_millis(25));
+            }
+            Ok(None) | Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
     }
 }
 
@@ -102,6 +132,14 @@ mod tests {
         assert_eq!(candidates, vec![directory.join("ffmpeg.exe")]);
         #[cfg(not(windows))]
         assert_eq!(candidates, vec![directory.join("ffmpeg")]);
+    }
+
+    #[test]
+    fn version_probe_rejects_a_missing_executable() {
+        assert_eq!(
+            query_version(Path::new("definitely-not-a-real-ffmpeg-binary")),
+            None
+        );
     }
 
     #[test]
