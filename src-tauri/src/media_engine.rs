@@ -69,7 +69,7 @@ fn query_version(executable: &Path) -> Option<String> {
                 }
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 let stderr = String::from_utf8_lossy(&output.stderr);
-                return first_non_empty_line(&format!("{stdout}\\n{stderr}"));
+                return first_non_empty_line(&format!("{stdout}\n{stderr}"));
             }
             Ok(None) if started.elapsed() < VERSION_PROBE_TIMEOUT => {
                 thread::sleep(Duration::from_millis(25));
