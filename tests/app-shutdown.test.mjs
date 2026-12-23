@@ -11,7 +11,7 @@ test('power transition invokes the native Tauri shutdown command', () => {
   assert.match(app, /shutdownStartedRef\.current/);
   assert.match(native, /#\[tauri::command\]\s*fn shutdown_app\(app: tauri::AppHandle\)/);
   assert.match(native, /app\.exit\(0\)/);
-  assert.match(native, /generate_handler!\[shutdown_app\]/);
+  assert.match(native, /generate_handler!\[[^\]]*\bshutdown_app\b[^\]]*\]/);
   assert.doesNotMatch(app, /window\.close\(\)/);
   assert.ok(app.includes('URL.revokeObjectURL(image.url)'));
   assert.match(app, /useReducedMotion/);
