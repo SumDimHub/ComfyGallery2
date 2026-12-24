@@ -106,6 +106,22 @@ This follows the existing project roadmap; it does not skip ahead to mobile or r
 6. **Evaluate the native Rust UI (Phase 7).** Advance the isolated GPUI prototype to real folder scanning, bounded thumbnails, and feature parity; benchmark it against Tauri on identical workloads.
 7. **Make a replacement decision only after production validation (Phase 8).** Retain Tauri if the native candidate does not show a repeatable overall win.
 
+## Installed size and dependency budget
+
+Keep the installed application compact. Size is a product requirement alongside runtime performance.
+
+- Track the compressed installer size and installed footprint for every release; record changes against the previous release.
+- Set an initial release target of **under 150 MB for the installer**, excluding optional user-installed media tools. Treat this as a target to validate against real Windows release builds, not a reason to remove essential functionality.
+- Keep FFmpeg/FFprobe optional and discover user-provided installations. Do not bundle full FFmpeg builds, CUDA runtimes, model files, or codec packs by default.
+- Avoid shipping multiple UI frameworks, duplicate media libraries, general-purpose plugin systems, or large dependencies for one small feature.
+- Prefer platform capabilities and existing Rust crates where they avoid shipping another runtime.
+- Use release builds with appropriate stripping, dead-code elimination, asset compression, and dependency feature minimization.
+- Inspect dependency trees and binary-size changes when adding crates or npm packages. Require a clear user-facing benefit for material increases.
+- Keep optional components modular and installable separately only when the user chooses them; do not silently download components.
+- Report both installer size and installed footprint so compression does not hide excessive disk usage.
+
+A feature is not automatically worth its size: evaluate its installed-size impact together with startup, idle CPU, peak RAM/VRAM, disk I/O, and real-world responsiveness.
+
 ## Benchmark gates
 
 Every performance claim must use the same fixture set and machine, at least three runs, and median results. Test 1k, 10k, and 50k entries where feasible.
