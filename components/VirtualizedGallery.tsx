@@ -10,11 +10,13 @@ type VirtualizedProps = {
 
 type GridProps = VirtualizedProps & {
   columns: number;
+  layout: string;
 };
 
-export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns }: GridProps) => {
+export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns, layout }: GridProps) => {
   const laneCount = Math.max(1, Math.min(12, Math.floor(columns) || 1));
   const getItemKey = useCallback((index: number) => items[index]?.id ?? index, [items]);
+  const gap = layout === 'compact' ? 10 : layout === 'full' ? 14 : layout === 'minimal' ? 16 : layout === 'left' || layout === 'right' ? 20 : layout === 'modern' ? 24 : 16;
 
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: items.length,
@@ -23,20 +25,21 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns }
     getItemKey,
     lanes: laneCount,
     laneAssignmentMode: 'measured',
-    gap: 16,
+    gap,
     overscan: Math.max(6, laneCount * 2),
     useFlushSync: false,
   });
 
   const columnWidth = 100 / laneCount;
-  const columnGapOffset = (16 * (laneCount - 1)) / laneCount;
+  const columnGapOffset = (gap * (laneCount - 1)) / laneCount;
 
   return (
-    <div
-      className="relative mx-6 mt-6 mb-24 min-w-0"
-      data-virtualized-grid
-      style={{ height: virtualizer.getTotalSize() }}
-    >
+    <div className={`gallery-grid-layout gallery-grid-${layout}`}>
+      <div
+        className="relative min-w-0"
+        data-virtualized-grid
+        style={{ height: virtualizer.getTotalSize() }}
+      >
       {virtualizer.getVirtualItems().map((virtualItem) => {
         const item = items[virtualItem.index];
         if (!item) return null;
@@ -57,6 +60,7 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns }
           </div>
         );
       })}
+      </div>
     </div>
   );
 };
