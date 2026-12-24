@@ -40,3 +40,11 @@ jobs:
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: cargo install cargo-audit --locked
       - run: cargo audit --file src-tauri/Cargo.lock
+  gpui-prototype:
+    name: GPUI prototype (Windows compile check)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile isolated native gallery prototype
+        run: cargo check --manifest-path experiments/gpui-gallery/Cargo.toml
