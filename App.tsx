@@ -1271,6 +1271,7 @@ export const App: React.FC = () => {
                                             items={filteredImages}
                                             scrollRef={scrollContainerRef}
                                             columns={settings.gridSize}
+                                            layout={settings.layout}
                                             renderItem={(img) => (
                                                 <ImageCard
                                                     img={img}
