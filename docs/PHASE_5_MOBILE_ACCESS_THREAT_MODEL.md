@@ -57,7 +57,11 @@ All clients require HTTPS. The transport must work for LAN, Tailscale, and direc
 
 **Do not ship a TLS design that only works in the native app.** Native certificate pinning does not solve Safari's trust requirements. Before implementation is considered complete, select and document a practical iOS trust bootstrap that Safari accepts, including first-use verification, certificate rotation, revocation, and recovery. Never add a "continue anyway", disabled certificate validation, or silent plaintext fallback.
 
-A self-signed leaf certificate with a browser warning is not an acceptable finished Safari experience. Installing a local CA/profile may be evaluated, but its setup and removal burden must be explicit and tested. Tailscale transport does not remove the need to authenticate the desktop application service.
+Apple's documented behavior creates a real setup step: a manually installed root certificate profile is not automatically trusted for SSL/TLS. The user must enable full trust under **Settings → General → About → Certificate Trust Settings**. Apple recommends managed deployment for organizations, which is not a fit for this personal-use setup. See [Apple's certificate trust instructions](https://support.apple.com/en-us/102390) and [Apple's HTTPS test-server guidance](https://developer.apple.com/library/archive/qa/qa1948/_index.html).
+
+**Candidate design to prototype:** create a local private CA on Windows; protect its private key with Windows DPAPI; issue server certificates with SANs for the selected LAN/Tailscale/hotspot addresses; export only the public root certificate in a configuration profile; and show a SHA-256 fingerprint on the Windows desktop for out-of-band verification during installation. The native app and Safari then use normal system TLS validation. Address changes require reissuing the leaf certificate, not trusting a new CA. CA rotation must have an explicit profile-removal/reinstall flow. This candidate is not approved until tested on a real iPhone and reviewed for secure bootstrap, key protection, and certificate lifecycle.
+
+A self-signed leaf certificate with a browser warning is not an acceptable finished Safari experience. Tailscale transport does not remove the need to authenticate the desktop application service.
 
 ## Filesystem rules
 
@@ -69,10 +73,16 @@ A self-signed leaf certificate with a browser warning is not an acceptable finis
 - Read-only is the initial capability. Upload, move, rename, folder creation, and deletion require separately designed and tested capabilities.
 - Delete, if ever enabled, must move to the Windows Recycle Bin; never fall back to permanent deletion.
 
+## iOS Files and local-storage behavior
+
+A File Provider extension is the appropriate Apple mechanism for exposing remote documents to Files and other apps. Apple's current File Provider documentation describes the replicated extension as system-managed local copies of remote documents (available on iOS 16+). When a user opens a remote item, iOS may materialize its content locally; the system may also manage local working-set content. See [Apple File Provider](https://developer.apple.com/documentation/fileprovider) and [replicated File Provider behavior](https://developer.apple.com/documentation/fileprovider/replicated-file-provider-extension).
+
+Therefore, ComfyGallery can avoid its own persistent media cache by default, but **cannot promise zero persistent iPhone storage when the user enables Files integration and opens/materializes files**. Files integration must be a separate, explicit opt-in. It should enumerate on demand, avoid proactive prefetch/background synchronization where platform behavior permits, and clearly explain that iOS manages downloaded file copies and their eviction. If the user does not enable Files integration, the native gallery remains stream/on-demand and does not keep a persistent media library cache.
+
 ## Operational and privacy requirements
 
 - No telemetry, analytics, cloud relay, automatic public exposure, or background library synchronization.
-- No persistent thumbnail cache or automatic media copies. Stream requested originals and use bounded in-memory buffers.
+- No persistent thumbnail cache or automatic media copies in the ComfyGallery app itself. Stream requested originals and use bounded in-memory buffers.
 - Show the selected interface, active clients, and sharing state in the desktop UI.
 - Stop the listener when sharing is disabled or ComfyGallery exits.
 - Log security events without secrets, media contents, or unnecessary personal data.
@@ -82,12 +92,13 @@ A self-signed leaf certificate with a browser warning is not an acceptable finis
 Do not enable live mobile access until all are true:
 
 1. Threat model reviewed against the actual implementation.
-2. HTTPS trust flow works in Safari and the native app on a real iPhone.
+2. HTTPS trust flow works in Safari and the native app on a real iPhone, including profile installation, fingerprint verification, certificate rotation, and recovery.
 3. Listener binding and shutdown are verified on LAN, Tailscale, and direct hotspot.
 4. Pairing, expiry, per-device revocation, and active-stream cancellation are tested.
 5. Traversal, reparse-point escape, malformed requests, rate limits, body limits, and origin/CSRF tests pass.
 6. Unpaired, expired, and revoked devices cannot enumerate or read media.
-7. Automated tests and a consolidated real-device validation pass are complete.
+7. Files integration's system-managed local materialization is clearly disclosed and tested.
+8. Automated tests and a consolidated real-device validation pass are complete.
 
 ## Explicit non-goals
 
