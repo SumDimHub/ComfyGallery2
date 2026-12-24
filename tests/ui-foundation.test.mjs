@@ -281,3 +281,19 @@ test('workflow subgraph widgets are included when parsing modular ComfyUI graphs
   assert.equal(metadata.sampler, 'euler');
   assert.equal(metadata.positive, 'A cinematic train station photograph.');
 });
+
+
+test('large gallery and explorer use measured viewport virtualization with stable media identity', () => {
+  const virtualized = fs.readFileSync(new URL('../components/VirtualizedGallery.tsx', import.meta.url), 'utf8');
+  const pkg = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  assert.match(app, /<VirtualizedGalleryGrid[\s\S]{0,250}items=\{filteredImages\}/);
+  assert.match(app, /<VirtualizedExplorerList[\s\S]{0,180}items=\{filteredImages\}/);
+  assert.match(virtualized, /useVirtualizer/);
+  assert.match(virtualized, /laneAssignmentMode: 'measured'/);
+  assert.match(virtualized, /overscan:/);
+  assert.match(virtualized, /getItemKey/);
+  assert.match(virtualized, /data-virtualized-grid/);
+  assert.match(virtualized, /data-virtualized-list/);
+  assert.match(pkg, /"@tanstack\/react-virtual"/);
+  assert.doesNotMatch(app, /filteredImages\.map\(img => \(/);
+});
