@@ -908,7 +908,7 @@ export const App: React.FC = () => {
       }
   };
 
-  const handleExportMetadataJson = () => {
+  const handleExportMetadataJson = async () => {
       if (!activeMetadataImage) return;
       const payload = {
           ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}),
@@ -919,21 +919,20 @@ export const App: React.FC = () => {
           return;
       }
       const content = JSON.stringify(payload, null, 2);
-      if (content.length > 16 * 1024 * 1024) {
+      if (new TextEncoder().encode(content).length > 16 * 1024 * 1024) {
           alert('Metadata export exceeds the 16 MiB safety limit.');
           return;
       }
-      const blob = new Blob([content], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
       const safeName = activeMetadataImage.name.replace(/\.[^/.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'comfyui_metadata';
-      link.href = url;
-      link.download = `${safeName}_metadata.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      handleSound('success');
+      try {
+          const saved = await invoke<boolean>('export_metadata_json', {
+              fileName: `${safeName}_metadata.json`,
+              content
+          });
+          if (saved) handleSound('success');
+      } catch {
+          alert('Could not export metadata. Check the save location and try again.');
+      }
   };
 
   const handleCompareTwo = (id1: string, id2: string) => {
@@ -1458,11 +1457,9 @@ export const App: React.FC = () => {
                                                         <Copy size={13} /> Copy positive
                                                     </button>
                                                 )}
-                                                {parsedInspectorMetadata?.negative && (
-                                                    <button type="button" onClick={() => void handleCopyMetadataText(parsedInspectorMetadata.negative, 'Negative prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
-                                                        <Copy size={13} /> Copy negative
-                                                    </button>
-                                                )}
+                                                <button type="button" disabled={!parsedInspectorMetadata?.negative} onClick={() => void handleCopyMetadataText(parsedInspectorMetadata?.negative ?? '', 'Negative prompt')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40" title={parsedInspectorMetadata?.negative ? 'Copy negative prompt' : 'No negative prompt was found in this file'}>
+                                                    <Copy size={13} /> Copy negative
+                                                </button>
                                                 <button type="button" onClick={() => void handleCopyMetadataText(JSON.stringify({ ...(activeMetadataImage.metadata?.prompt !== undefined ? { prompt: activeMetadataImage.metadata.prompt } : {}), ...(activeMetadataImage.metadata?.workflow !== undefined ? { workflow: activeMetadataImage.metadata.workflow } : {}) }, null, 2), 'Raw metadata')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[var(--text-main)] transition hover:bg-white/10">
                                                     <Copy size={13} /> Copy metadata
                                                 </button>
