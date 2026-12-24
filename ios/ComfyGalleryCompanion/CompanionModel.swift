@@ -11,19 +11,17 @@ final class CompanionModel: ObservableObject {
     private let keychain = KeychainStore()
 
     func checkAddress() async {
-        guard let url = URL(string: addressInput.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme?.lowercased() == "https",
-              url.host != nil else {
-            connectionMessage = DesktopAPIError.insecureTransport.localizedDescription
+        guard let url = URL(string: addressInput.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            connectionMessage = DesktopAPIError.invalidServerAddress.localizedDescription
             return
         }
-        profile.serverURL = url
         isCheckingConnection = true
         defer { isCheckingConnection = false }
 
         do {
             _ = try DesktopAPIClient(baseURL: url)
-            connectionMessage = "Secure address saved. Pairing will be available when the desktop service is ready."
+            profile.serverURL = url
+            connectionMessage = "Address format is valid. Pairing will be available when the desktop service is ready."
         } catch {
             connectionMessage = error.localizedDescription
         }
