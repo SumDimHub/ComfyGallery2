@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { GalleryImage } from '../types';
 
@@ -27,10 +27,6 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns }
     overscan: Math.max(6, laneCount * 2),
     useFlushSync: false,
   });
-
-  useEffect(() => {
-    virtualizer.measure();
-  }, [laneCount, virtualizer]);
 
   const columnWidth = 100 / laneCount;
   const columnGapOffset = (16 * (laneCount - 1)) / laneCount;
