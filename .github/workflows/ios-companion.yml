@@ -11,6 +11,9 @@ on:
       - "ios/**"
       - ".github/workflows/ios-companion.yml"
 
+permissions:
+  contents: read
+
 jobs:
   build-ios-simulator:
     runs-on: macos-latest
