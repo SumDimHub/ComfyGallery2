@@ -1,7 +1,7 @@
 use tauri_plugin_dialog::DialogExt;
 
 #[tauri::command]
-fn export_metadata_json(
+async fn export_metadata_json(
     app: tauri::AppHandle,
     file_name: String,
     content: String,
