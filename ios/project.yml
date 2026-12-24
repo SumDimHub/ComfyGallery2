@@ -25,3 +25,22 @@ targets:
         INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_STRICT_CONCURRENCY: complete
+  ComfyGalleryCompanionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ComfyGalleryCompanionTests
+    dependencies:
+      - target: ComfyGalleryCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sumdimhub.comfygallery.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ComfyGalleryCompanion:
+    build:
+      targets:
+        ComfyGalleryCompanion: all
+    test:
+      targets:
+        - ComfyGalleryCompanionTests
