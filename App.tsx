@@ -13,6 +13,7 @@ import {
 import ImageViewer from './components/ImageViewer';
 import SettingsPanel from './components/Settings';
 import CommandPalette from './components/CommandPalette';
+import { VirtualizedExplorerList, VirtualizedGalleryGrid } from './components/VirtualizedGallery';
 import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode, Playlist, FilterState, ContextMenuState } from './types';
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
@@ -209,7 +210,7 @@ const ImageCard = React.memo(({
             onClick={onClick}
             className={`
                 gallery-media-card relative border transition-all duration-200 group cursor-pointer inline-block w-full break-inside-avoid
-                ${layout === 'compact' ? 'rounded-md mb-2' : layout === 'minimal' ? 'rounded-lg mb-3' : layout === 'full' ? 'rounded-none mb-4' : 'rounded-[1rem] mb-4'}
+                ${layout === 'compact' ? 'rounded-md' : layout === 'minimal' ? 'rounded-lg' : layout === 'full' ? 'rounded-none' : 'rounded-[1rem]'}
                 ${isSelected ? 'border-primary shadow-[0_0_0_4px_rgba(0,0,0,0.5),0_0_0_6px_var(--accent)]' : 'border-[var(--border-color)] hover:border-[var(--text-dim)] hover:shadow-lg'}
                 ${isActive ? 'ring-2 ring-white/50' : ''}
                 bg-[rgb(var(--bg-card))]
@@ -1266,16 +1267,12 @@ export const App: React.FC = () => {
 
                                 <div ref={scrollContainerRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar relative" onClick={() => { closeContextMenu(); }}>
                                     {settings.viewMode === 'grid' ? (
-                                        <div 
-                                            style={{ 
-                                                columnCount: settings.gridSize,
-                                                columnGap: '1rem' 
-                                            }}
-                                            className={`p-6 pb-24 gallery-grid-layout gallery-grid-${settings.layout}`}
-                                        >
-                                            {filteredImages.map(img => (
-                                                <ImageCard 
-                                                    key={img.id}
+                                        <VirtualizedGalleryGrid
+                                            items={filteredImages}
+                                            scrollRef={scrollContainerRef}
+                                            columns={settings.gridSize}
+                                            renderItem={(img) => (
+                                                <ImageCard
                                                     img={img}
                                                     isSelected={selectedImageIds.has(img.id)}
                                                     isActive={activeMetadataImage?.id === img.id}
@@ -1290,8 +1287,8 @@ export const App: React.FC = () => {
                                                     onContextMenu={(e) => handleContextMenu(e, img.id)}
                                                     onClick={(e) => handleImageClick(e, img.id)}
                                                 />
-                                            ))}
-                                        </div>
+                                            )}
+                                        />
                                     ) : (
                                         <div className="flex flex-col min-w-full pb-24">
                                             {/* List Header */}
@@ -1303,19 +1300,20 @@ export const App: React.FC = () => {
                                                 <div className="w-24 px-2 text-right hidden sm:block">Size</div>
                                                 <div className="w-8"></div>
                                             </div>
-                                            <div className="flex-1">
-                                                {filteredImages.map(img => (
-                                                    <ExplorerRow 
-                                                        key={img.id} 
-                                                        img={img} 
+                                            <VirtualizedExplorerList
+                                                items={filteredImages}
+                                                scrollRef={scrollContainerRef}
+                                                renderItem={(img) => (
+                                                    <ExplorerRow
+                                                        img={img}
                                                         isSelected={selectedImageIds.has(img.id)}
                                                         isActive={activeMetadataImage?.id === img.id}
                                                         onContextMenu={(e) => handleContextMenu(e, img.id)}
                                                         onClick={(e) => handleImageClick(e, img.id)}
                                                         onOpen={() => setFullscreenImageId(img.id)}
                                                     />
-                                                ))}
-                                            </div>
+                                                )}
+                                            />
                                         </div>
                                     )}
                                 </div>
