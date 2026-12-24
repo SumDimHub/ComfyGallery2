@@ -19,7 +19,7 @@ struct ConnectionSettingsView: View {
                     Task { await model.checkAddress() }
                 } label: {
                     HStack {
-                        Text("Validate address")
+                        Text("Check address format")
                         Spacer()
                         if model.isCheckingConnection { ProgressView() }
                     }
