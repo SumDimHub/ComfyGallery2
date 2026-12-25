@@ -1,0 +1,8 @@
+title: ComfyGallery 2
+description: A local-first Windows desktop gallery for ComfyUI images, videos, and workflow metadata.
+theme: minima
+url: "https://sumdimhub.github.io"
+baseurl: "/ComfyGallery2"
+markdown: kramdown
+plugins:
+  - jekyll-seo-tag
