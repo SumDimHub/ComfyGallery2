@@ -1,0 +1,49 @@
+name: ComfyGalleryCompanion
+options:
+  bundleIdPrefix: com.sumdimhub
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    CODE_SIGNING_ALLOWED: "NO"
+targets:
+  ComfyGalleryCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - path: ComfyGalleryCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sumdimhub.comfygallery
+        PRODUCT_NAME: ComfyGallery
+        PRODUCT_MODULE_NAME: ComfyGalleryCompanion
+        INFOPLIST_KEY_CFBundleDisplayName: ComfyGallery
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Connect to your ComfyGallery desktop on your private home network."
+        INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_STRICT_CONCURRENCY: complete
+  ComfyGalleryCompanionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ComfyGalleryCompanionTests
+    dependencies:
+      - target: ComfyGalleryCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sumdimhub.comfygallery.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ComfyGallery.app/ComfyGallery"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  ComfyGalleryCompanion:
+    build:
+      targets:
+        ComfyGalleryCompanion: all
+    test:
+      targets:
+        - ComfyGalleryCompanionTests
