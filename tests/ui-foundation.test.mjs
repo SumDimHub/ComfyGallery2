@@ -290,6 +290,7 @@ test('video storyboard is generated locally from eight evenly spaced frames and 
   assert.match(storyboard, /new AbortController\(\)/);
   assert.match(storyboard, /signal\.addEventListener\('abort'/);
   assert.match(storyboard, /generationControllerRef\.current\?\.abort\(\)/);
+  assert.match(storyboard, /if \(controller\.signal\.aborted\) return/);
   assert.match(storyboard, /video\.duration \* \(\(index \+ 0\.5\) \/ FRAME_COUNT\)/);
   assert.match(storyboard, /context\.drawImage\(video/);
   assert.match(storyboard, /canvas\?\.toBlob/);
