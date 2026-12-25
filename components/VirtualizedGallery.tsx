@@ -31,10 +31,12 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns, 
   });
 
   const columnWidth = 100 / laneCount;
+  // Distribute the physical gap across lanes while keeping the total row width at 100%.
   const columnGapOffset = (gap * (laneCount - 1)) / laneCount;
+  const laneGapOffset = gap / laneCount;
 
   return (
-    <div className={`gallery-grid-layout gallery-grid-${layout}`}>
+    <div className={`gallery-grid-layout gallery-grid-${layout} p-6 pb-24`}>
       <div
         className="relative min-w-0"
         data-virtualized-grid
@@ -51,7 +53,7 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns, 
             data-index={virtualItem.index}
             className="absolute top-0"
             style={{
-              left: `calc(${virtualItem.lane * columnWidth}% + ${virtualItem.lane * columnGapOffset}px)`,
+              left: `calc(${virtualItem.lane * columnWidth}% + ${virtualItem.lane * laneGapOffset}px)`,
               width: `calc(${columnWidth}% - ${columnGapOffset}px)`,
               transform: `translateY(${virtualItem.start}px)`,
             }}
