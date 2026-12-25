@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { GalleryImage } from '../types';
 
@@ -24,7 +24,10 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns, 
   const laneCount = Math.max(1, Math.min(12, Math.floor(columns) || 1));
   const getItemKey = useCallback((index: number) => items[index]?.id ?? index, [items]);
   const gridRef = useRef<HTMLDivElement>(null);
-  const scrollMargin = getScrollMargin(gridRef.current, scrollRef.current);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    setScrollMargin(getScrollMargin(gridRef.current, scrollRef.current));
+  }, [scrollRef, layout]);
   const gap = layout === 'compact' ? 10 : layout === 'full' ? 14 : layout === 'minimal' ? 16 : layout === 'left' || layout === 'right' ? 20 : layout === 'modern' ? 24 : 16;
 
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
@@ -81,7 +84,10 @@ export const VirtualizedGalleryGrid = ({ items, scrollRef, renderItem, columns, 
 export const VirtualizedExplorerList = ({ items, scrollRef, renderItem }: VirtualizedProps) => {
   const getItemKey = useCallback((index: number) => items[index]?.id ?? index, [items]);
   const listRef = useRef<HTMLDivElement>(null);
-  const scrollMargin = getScrollMargin(listRef.current, scrollRef.current);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    setScrollMargin(getScrollMargin(listRef.current, scrollRef.current));
+  }, [scrollRef]);
 
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: items.length,
