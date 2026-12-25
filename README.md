@@ -15,6 +15,12 @@
 <p align="center">
   <a href="https://github.com/SumDimHub/ComfyGallery2/releases/latest">Download for Windows</a>
   ·
+  <a href="https://sumdimhub.github.io/ComfyGallery2/">Project website</a>
+  ·
+  <a href="https://sumdimhub.github.io/ComfyGallery2/roadmap/">Roadmap</a>
+  ·
+  <a href="ROADMAP.md">Roadmap source</a>
+  ·
   <a href="https://github.com/SumDimHub/ComfyGallery2/issues">Report an issue</a>
   ·
   <a href="SECURITY.md">Security notes</a>
