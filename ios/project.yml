@@ -20,6 +20,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sumdimhub.comfygallery
         PRODUCT_NAME: ComfyGallery
+        PRODUCT_MODULE_NAME: ComfyGalleryCompanion
         INFOPLIST_KEY_CFBundleDisplayName: ComfyGallery
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Connect to your ComfyGallery desktop on your private home network."
         INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
