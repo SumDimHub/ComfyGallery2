@@ -287,6 +287,9 @@ test('video storyboard is generated locally from eight evenly spaced frames and 
   const storyboard = fs.readFileSync(new URL('../components/VideoStoryboard.tsx', import.meta.url), 'utf8');
   const viewer = fs.readFileSync(new URL('../components/ImageViewer.tsx', import.meta.url), 'utf8');
   assert.match(storyboard, /const FRAME_COUNT = 8/);
+  assert.match(storyboard, /new AbortController\(\)/);
+  assert.match(storyboard, /signal\.addEventListener\('abort'/);
+  assert.match(storyboard, /generationControllerRef\.current\?\.abort\(\)/);
   assert.match(storyboard, /video\.duration \* \(\(index \+ 0\.5\) \/ FRAME_COUNT\)/);
   assert.match(storyboard, /context\.drawImage\(video/);
   assert.match(storyboard, /canvas\?\.toBlob/);
