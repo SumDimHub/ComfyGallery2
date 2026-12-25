@@ -17,37 +17,41 @@ type StoryboardStatus = 'idle' | 'loading' | 'ready' | 'error';
 const waitForEvent = (
   video: HTMLVideoElement,
   successEvent: 'loadedmetadata' | 'seeked',
-  cancelled: () => boolean
+  signal: AbortSignal
 ) => new Promise<void>((resolve, reject) => {
   let timeoutId: ReturnType<typeof setTimeout>;
   const cleanup = () => {
     clearTimeout(timeoutId);
     video.removeEventListener(successEvent, onSuccess);
     video.removeEventListener('error', onError);
+    signal.removeEventListener('abort', onAbort);
   };
   const onSuccess = () => { cleanup(); resolve(); };
   const onError = () => { cleanup(); reject(new Error('This video could not be decoded by the system video player.')); };
+  const onAbort = () => { cleanup(); reject(new DOMException('Storyboard generation was cancelled.', 'AbortError')); };
   timeoutId = setTimeout(() => {
     cleanup();
     reject(new Error('Video decoding took too long. Try another file or check its codec.'));
   }, 15000);
   video.addEventListener(successEvent, onSuccess, { once: true });
   video.addEventListener('error', onError, { once: true });
-  if (cancelled()) {
-    cleanup();
-    reject(new Error('Storyboard generation was cancelled.'));
-  }
+  signal.addEventListener('abort', onAbort, { once: true });
+  if (signal.aborted) onAbort();
 });
 
 const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const generationControllerRef = useRef<AbortController | null>(null);
+  const storyboardUrlRef = useRef<string | null>(null);
   const [storyboardUrl, setStoryboardUrl] = useState<string | null>(null);
+  storyboardUrlRef.current = storyboardUrl;
   const [status, setStatus] = useState<StoryboardStatus>('idle');
   const [error, setError] = useState('');
 
   useEffect(() => {
     return () => {
-      if (storyboardUrl) URL.revokeObjectURL(storyboardUrl);
+      generationControllerRef.current?.abort();
+      if (storyboardUrlRef.current) URL.revokeObjectURL(storyboardUrlRef.current);
       const video = videoRef.current;
       if (video) {
         video.pause();
@@ -55,7 +59,7 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
         video.load();
       }
     };
-  }, [storyboardUrl]);
+  }, []);
 
   const generate = async () => {
     const video = videoRef.current;
@@ -63,15 +67,19 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
 
     if (storyboardUrl) {
       URL.revokeObjectURL(storyboardUrl);
+      storyboardUrlRef.current = null;
       setStoryboardUrl(null);
     }
+    const controller = new AbortController();
+    generationControllerRef.current?.abort();
+    generationControllerRef.current = controller;
     setStatus('loading');
     setError('');
 
     let canvas: HTMLCanvasElement | null = null;
     try {
       if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
-        const metadataPromise = waitForEvent(video, 'loadedmetadata', () => false);
+        const metadataPromise = waitForEvent(video, 'loadedmetadata', controller.signal);
         video.load();
         await metadataPromise;
       }
@@ -98,7 +106,7 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
           Math.max(0, video.duration * ((index + 0.5) / FRAME_COUNT)),
           Math.max(0, video.duration - 0.05)
         );
-        const seekPromise = waitForEvent(video, 'seeked', () => false);
+        const seekPromise = waitForEvent(video, 'seeked', controller.signal);
         video.currentTime = timestamp;
         await seekPromise;
 
@@ -120,12 +128,17 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas?.toBlob(value => value ? resolve(value) : reject(new Error('Could not encode the storyboard image.')), 'image/png');
       });
-      setStoryboardUrl(URL.createObjectURL(blob));
+      const url = URL.createObjectURL(blob);
+      storyboardUrlRef.current = url;
+      setStoryboardUrl(url);
       setStatus('ready');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Storyboard generation failed.');
-      setStatus('error');
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Storyboard generation failed.');
+        setStatus('error');
+      }
     } finally {
+      if (generationControllerRef.current === controller) generationControllerRef.current = null;
       if (canvas) {
         canvas.width = 0;
         canvas.height = 0;
