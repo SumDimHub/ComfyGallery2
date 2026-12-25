@@ -32,7 +32,7 @@ This roadmap describes intended work, not a promise that every item is already i
 | Phase 1 — existing feature gaps | **Substantially complete** | PR #19 merged, as recorded in the project tracking issue. |
 | Phase 2 — interaction and metadata | **Core complete** | PRs #21 and #22 merged. Additional polish remains subject to issue review. |
 | Phase 3 — ComfyUI media workflows | **In progress; automated CI passing** | Draft PR #28 (on-demand storyboards) and draft PR #29 (optional FFmpeg/FFprobe discovery) are open, not merged. PR #28's latest storyboard cancellation changes pass web and Rust CI. Issue #32 tracks future optional video editing and NVIDIA capability support. Windows/WebView2 media testing remains outstanding. |
-| Phase 4 — large-library performance | **In progress; automated CI passing** | Draft PR #42 adds measured grid/list virtualization and its latest spacing/padding fixes pass web and Rust CI. It remains unmerged; Windows interaction and 1k/10k/50k library benchmarks are still required. Issue #35 tracks the separate memory-only thumbnail pipeline. |
+| Phase 4 — large-library performance | **In progress; automated CI passing** | Draft PR #42 adds measured grid/list virtualization. Its preceding spacing/padding revision passed web and Rust CI; the newest scroll-origin correction is awaiting fresh CI. It remains unmerged; Windows interaction and 1k/10k/50k library benchmarks are still required. Issue #35 tracks the separate memory-only thumbnail pipeline. |
 | Phase 5 — desktop security/privacy foundations | **Planned / design underway** | PR #39 contains proposed mobile-access security contracts only. It does not implement a listener, pairing, API, or file operations. Actual mobile implementation is deferred. |
 | Phase 6 — desktop UI/UX redesign | **Planned** | Begins after Phases 1–5. |
 | Phase 7 — UI technology evaluation | **Planned** | Compare Tauri with isolated native candidates; no replacement is preselected. |
@@ -91,7 +91,7 @@ Both PRs are open drafts and are not merged. PR #28's latest changes pass the we
 - Keep off-screen items from triggering full-size image or video decoding.
 - Validate responsive grid/masonry sizing, row measurements, and layout changes.
 
-Issue #41 tracks requirements. Draft PR #42 remains open and unmerged. Its latest web and Rust CI workflows pass, including security/dependency checks; it is not considered complete until Windows runtime behavior and large-library benchmarks pass.
+Issue #41 tracks requirements. Draft PR #42 remains open and unmerged. The preceding revision's web and Rust CI passed, including security/dependency checks; the latest scroll-origin correction is awaiting fresh CI. It is not considered complete until Windows runtime behavior and large-library benchmarks pass.
 
 ### Memory-only thumbnail pipeline
 - Benchmark WebP and AVIF for decode/encode latency, quality, memory, and actual scrolling responsiveness.
