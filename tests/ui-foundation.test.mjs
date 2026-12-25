@@ -290,6 +290,9 @@ test('large gallery and explorer use measured viewport virtualization with stabl
   assert.match(app, /<VirtualizedExplorerList[\s\S]{0,180}items=\{filteredImages\}/);
   assert.match(virtualized, /useVirtualizer/);
   assert.match(virtualized, /laneAssignmentMode: 'measured'/);
+  assert.match(virtualized, /const laneGapOffset = gap \/ laneCount/);
+  assert.match(virtualized, /gallery-grid-layout gallery-grid-\$\{layout\} p-6 pb-24/);
+  assert.match(virtualized, /virtualItem\.lane \* laneGapOffset/);
   assert.match(virtualized, /overscan:/);
   assert.match(virtualized, /getItemKey/);
   assert.match(virtualized, /data-virtualized-grid/);
