@@ -128,6 +128,7 @@ const VideoStoryboard: React.FC<VideoStoryboardProps> = ({ src, name, onClose })
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas?.toBlob(value => value ? resolve(value) : reject(new Error('Could not encode the storyboard image.')), 'image/png');
       });
+      if (controller.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       storyboardUrlRef.current = url;
       setStoryboardUrl(url);
