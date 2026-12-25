@@ -24,8 +24,9 @@ The current released backend is intentionally small: the Rust entry point curren
 | Python | **Development and benchmarking only** | Useful for fixture generation, test automation, and performance analysis; avoid a Python runtime dependency in the installed app. |
 | Next.js | **Do not use** | Server rendering and hosted web-app features do not solve the local Windows desktop problem. |
 | Vue | **Do not add alongside React** | A second frontend framework adds complexity without a demonstrated benefit. |
-| WinUI 3 | **Do not migrate to it now** | A Windows-only rewrite would compete with the already-approved isolated Rust/GPUI evaluation and duplicate effort. Reconsider only if the native evaluation fails and a concrete Windows integration requirement remains unmet. |
+| WinUI 3 | **Benchmark as a Windows-native alternative in Phase 7** | Do not rewrite now. Compare a narrowly scoped native shell against Tauri only if it answers concrete Windows integration or UX questions; include deployment/runtime size in the comparison. |
 | GPUI | **Keep as an isolated Phase 7 candidate** | It may improve native desktop feel and resource use, but must prove real Windows runtime stability, feature parity, accessibility, packaging, and repeatable performance before replacing Tauri. |
+| Flutter | **Do not adopt for the current Windows desktop** | Its cross-platform UI strengths are less important than the Windows-first product direction and a later separate SwiftUI companion. Consider only a small feasibility comparison if shared UI becomes a real requirement; do not add a second production UI stack. |
 
 ## Target architecture
 
@@ -92,7 +93,7 @@ The default product remains session-first and avoids intentional background writ
 
 The current desktop remains local-only by default. No mobile/network listener is part of this desktop overhaul.
 
-Before release, reserve a dedicated security-hardening phase for threat modeling, dependency and permission audits, path/reparse-point handling, malformed media and metadata limits, resource-exhaustion protections, process invocation, cleanup, and regression testing. Do not represent a security review as complete until those checks have actually been performed.
+Establish safe defaults and narrow native permissions during desktop development. Reserve the full threat-model-driven security-hardening review for Phase 9 near release: dependency and permission audits, path/reparse-point handling, malformed media and metadata limits, resource-exhaustion protections, process invocation, cleanup, and regression testing. Do not represent a security review as complete until those checks have actually been performed. Mobile/network implementation remains deferred until Phase 10.
 
 ## Highest-impact implementation order
 
@@ -101,10 +102,12 @@ This follows the existing project roadmap; it does not skip ahead to mobile or r
 1. **Stabilize current Phase 3 work.** Resolve failing automated tests, validate the storyboard implementation, review native media-tool discovery, and consolidate duplicate or stale branches.
 2. **Build the real thumbnail and virtualization pipeline (Phase 4).** This is the highest-impact everyday improvement for large libraries: true virtualization, bounded decoding, in-memory thumbnail generation, deterministic cleanup, and measurable 1k/10k/50k workloads.
 3. **Complete ComfyUI media workflows.** Add reliable workflow export/opening, generation-family relationships only where metadata proves them, and optional FFmpeg trim/stitch tools with CPU/NVIDIA capability detection.
-4. **Complete desktop security and privacy foundations (Phase 5).** Review all native privileges and filesystem boundaries. Mobile implementation remains postponed.
+4. **Complete desktop security and privacy foundations (Phase 5).** Review native privileges and filesystem boundaries. Mobile service/client implementation remains deferred until the desktop product is complete.
 5. **Redesign the desktop workspace (Phase 6).** Refine the Library, viewer, Inspector, settings, keyboard workflows, and visual styles as one consistent design system.
-6. **Evaluate the native Rust UI (Phase 7).** Advance the isolated GPUI prototype to real folder scanning, bounded thumbnails, and feature parity; benchmark it against Tauri on identical workloads.
-7. **Make a replacement decision only after production validation (Phase 8).** Retain Tauri if the native candidate does not show a repeatable overall win.
+6. **Evaluate desktop UI alternatives (Phase 7).** Benchmark the current Tauri baseline against the isolated GPUI candidate; use small, question-driven WinUI 3 and Flutter feasibility prototypes only if they add useful evidence. No candidate replaces the production app at this stage.
+7. **Complete production validation (Phase 8).** Verify feature parity, Windows compatibility, packaging, installer size, resource use, and large-library behavior before deciding whether any UI replacement is justified.
+8. **Run dedicated release security hardening (Phase 9).** Complete threat-model-driven security, dependency, permission, filesystem, media-parser, process, and resource-exhaustion reviews with regression testing. Do not claim completion before evidence exists.
+9. **Build the optional iPhone companion (Phase 10).** Start substantive SwiftUI, Safari, and separately opted-in Files integration only after the Windows desktop product has passed its release gates.
 
 ## Installed size and dependency budget
 
