@@ -294,6 +294,9 @@ test('large gallery and explorer use measured viewport virtualization with stabl
   assert.match(virtualized, /gallery-grid-layout gallery-grid-\$\{layout\} p-6 pb-24/);
   assert.match(virtualized, /virtualItem\.lane \* laneGapOffset/);
   assert.match(virtualized, /const getScrollMargin =/);
+  assert.match(virtualized, /useLayoutEffect/);
+  assert.match(virtualized, /useState\(0\)/);
+  assert.match(virtualized, /setScrollMargin\(getScrollMargin\(/);
   assert.match(virtualized, /scrollMargin,/);
   assert.match(virtualized, /virtualItem\.start - scrollMargin/);
   assert.match(virtualized, /overscan:/);
