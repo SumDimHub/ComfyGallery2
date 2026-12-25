@@ -9,7 +9,7 @@ permalink: /roadmap/
 **Product direction:** Windows-first desktop application with an optional native iPhone companion later.  
 **Primary goal:** Balance performance, useful features, reliability, installation size, and visual quality.  
 **Product focus:** A local-first gallery and viewer for ComfyUI-generated images, videos, prompts, and workflows—not a generic media manager.  
-**Last status review:** 2026-12-24
+**Last status review:** 2026-12-25
 
 This roadmap describes intended work, not a promise that every item is already implemented. Phase status reflects the repository and linked pull requests at the date above. A feature is not complete merely because a draft PR or design document exists.
 
@@ -31,14 +31,14 @@ This roadmap describes intended work, not a promise that every item is already i
 |---|---|---|
 | Phase 1 — existing feature gaps | **Substantially complete** | PR #19 merged, as recorded in the project tracking issue. |
 | Phase 2 — interaction and metadata | **Core complete** | PRs #21 and #22 merged. Additional polish remains subject to issue review. |
-| Phase 3 — ComfyUI media workflows | **In progress** | Draft PR #28 (on-demand storyboards) and draft PR #29 (optional FFmpeg/FFprobe discovery) are open, not merged. Issue #32 tracks future optional video editing and NVIDIA capability support. |
-| Phase 4 — large-library performance | **In progress** | Issue #41 tracks true virtualization; draft PR #42 is open. Issue #35 tracks the memory-only thumbnail pipeline. Windows runtime and large-library benchmarks remain required. |
+| Phase 3 — ComfyUI media workflows | **In progress; automated CI passing** | Draft PR #28 (on-demand storyboards) and draft PR #29 (optional FFmpeg/FFprobe discovery) are open, not merged. PR #28's latest storyboard cancellation changes pass web and Rust CI. Issue #32 tracks future optional video editing and NVIDIA capability support. Windows/WebView2 media testing remains outstanding. |
+| Phase 4 — large-library performance | **In progress; automated CI passing** | Draft PR #42 adds measured grid/list virtualization and its latest spacing/padding fixes pass web and Rust CI. It remains unmerged; Windows interaction and 1k/10k/50k library benchmarks are still required. Issue #35 tracks the separate memory-only thumbnail pipeline. |
 | Phase 5 — desktop security/privacy foundations | **Planned / design underway** | PR #39 contains proposed mobile-access security contracts only. It does not implement a listener, pairing, API, or file operations. Actual mobile implementation is deferred. |
 | Phase 6 — desktop UI/UX redesign | **Planned** | Begins after Phases 1–5. |
 | Phase 7 — UI technology evaluation | **Planned** | Compare Tauri with isolated native candidates; no replacement is preselected. |
 | Phase 8 — production validation | **Planned** | Release and replacement gates; requires real Windows validation and measurements. |
 | Phase 9 — dedicated security hardening | **Planned near release** | Threat-model-driven review and regression testing. Not yet complete. |
-| Phase 10 — optional iPhone companion | **Deferred** | Substantive SwiftUI/Safari/Files implementation begins only after the desktop product is complete and passes its release gates. |
+| Phase 10 — optional iPhone companion | **Deferred; scaffold only** | Draft PR #38 adds a native SwiftUI project foundation and passes iOS simulator CI, but does not implement pairing, browsing, transfers, Safari access, or Files integration. Substantive companion development remains deferred until desktop release gates pass. |
 
 ## Phase 1 — Close existing feature gaps
 
@@ -70,7 +70,7 @@ PR #19 is merged. Do not recreate completed work; address only verified regressi
 - **PR #28 — Video storyboards:** on-demand representative frame extraction and PNG contact sheet export. Keep extraction explicit, local, bounded, and cleaned up. Validate representative ComfyUI MP4/WebM files in Windows/WebView2.
 - **PR #29 — Native media-tool discovery:** detect optional user-installed FFmpeg/FFprobe without downloading, installing, or bundling them. Validate process invocation and lifecycle.
 
-Both PRs are open drafts and are not merged as of this status review.
+Both PRs are open drafts and are not merged. PR #28's latest changes pass the web and Rust CI workflows; Windows/WebView2 validation with representative ComfyUI MP4/WebM files is still required.
 
 ### Follow-up work
 - Add explicit user-configured FFmpeg/FFprobe paths and accurate capability detection.
@@ -91,7 +91,7 @@ Both PRs are open drafts and are not merged as of this status review.
 - Keep off-screen items from triggering full-size image or video decoding.
 - Validate responsive grid/masonry sizing, row measurements, and layout changes.
 
-Issue #41 tracks requirements. Draft PR #42 is open; it is not considered complete until automated checks, Windows runtime behavior, and large-library benchmarks pass.
+Issue #41 tracks requirements. Draft PR #42 remains open and unmerged. Its latest web and Rust CI workflows pass, including security/dependency checks; it is not considered complete until Windows runtime behavior and large-library benchmarks pass.
 
 ### Memory-only thumbnail pipeline
 - Benchmark WebP and AVIF for decode/encode latency, quality, memory, and actual scrolling responsiveness.
