@@ -36,6 +36,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sumdimhub.comfygallery.tests
         GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ComfyGallery.app/ComfyGallery"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   ComfyGalleryCompanion:
     build:
