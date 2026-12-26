@@ -17,6 +17,7 @@ import { VirtualizedExplorerList, VirtualizedGalleryGrid } from './components/Vi
 import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode, Playlist, FilterState, ContextMenuState } from './types';
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
+import { thumbnailPipeline } from './utils/thumbnailPipeline';
 import { v4 as uuidv4 } from 'uuid';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
@@ -69,6 +70,14 @@ const ExplorerRow = React.memo(({
     onClick: (e: React.MouseEvent) => void,
     onOpen: () => void
 }) => {
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        const lease = thumbnailPipeline.acquire(`media:${img.id}`, img.file);
+        setPreviewUrl(lease.url);
+        return () => lease.release();
+    }, [img.id, img.file]);
+
     return (
         <div 
             className={`
@@ -82,11 +91,11 @@ const ExplorerRow = React.memo(({
              {/* Thumbnail */}
              <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-black/40 relative border border-white/10 shadow-sm mr-4 group-hover:scale-105 transition-transform">
                  {img.type === 'video' ? (
-                     <video src={img.url} className="w-full h-full object-cover" muted />
+                     <video src={previewUrl || undefined} preload="metadata" className="w-full h-full object-cover" muted />
                  ) : img.type === 'json' ? (
                      <div className="flex items-center justify-center w-full h-full"><FileJson size={18} className="text-yellow-500"/></div>
                  ) : (
-                     <img src={img.url} className="w-full h-full object-cover" loading="lazy" />
+                     <img src={previewUrl || undefined} className="w-full h-full object-cover" loading="lazy" />
                  )}
                  {isSelected && <div className="absolute inset-0 bg-primary/20 flex items-center justify-center"><Check size={16} className="text-white drop-shadow-md" strokeWidth={3} /></div>}
              </div>
@@ -152,45 +161,42 @@ const ImageCard = React.memo(({
     const [localUrl, setLocalUrl] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
+    const thumbnailLeaseRef = useRef<{ url: string; release: () => void } | null>(null);
     const [isVisible, setIsVisible] = useState(false);
 
-    // Optimized Lazy Loading Logic
+    // Visible cards lease a shared in-memory URL. Virtualized/offscreen cards
+    // do not acquire media resources; memory-saver mode releases them on exit.
     useEffect(() => {
-        // If memory saver is off and we are already visible/loaded, do nothing (keep loaded)
-        if (!memorySaver && isVisible && localUrl) return;
-
+        const acquirePreview = () => {
+            if (!thumbnailLeaseRef.current) {
+                const lease = thumbnailPipeline.acquire(`media:${img.id}`, img.file);
+                thumbnailLeaseRef.current = lease;
+                setLocalUrl(lease.url);
+            }
+        };
+        const releasePreview = (clearState = true) => {
+            thumbnailLeaseRef.current?.release();
+            thumbnailLeaseRef.current = null;
+            if (clearState) setLocalUrl(null);
+        };
         const observer = new IntersectionObserver((entries) => {
-            const isIntersecting = entries[0].isIntersecting;
-            
-            if (memorySaver) {
-                // Release per-card object URLs when cards leave the viewport.
-                setIsVisible(isIntersecting);
-                if (isIntersecting && !localUrl) {
-                    setLocalUrl(img.url || URL.createObjectURL(img.file));
-                } else if (!isIntersecting && localUrl && !img.url) {
-                    URL.revokeObjectURL(localUrl);
-                    setLocalUrl(null);
-                }
-            } else {
-                // Standard mode: Load once and keep
-                if (isIntersecting) {
-                    setIsVisible(true);
-                    setLocalUrl(img.url || URL.createObjectURL(img.file));
-                    observer.disconnect();
-                }
+            const visible = entries.some(entry => entry.isIntersecting);
+            setIsVisible(visible);
+            if (visible) {
+                acquirePreview();
+                if (!memorySaver) observer.disconnect();
+            } else if (memorySaver) {
+                releasePreview();
             }
         }, { rootMargin: '300px' });
 
         if (containerRef.current) observer.observe(containerRef.current);
-        return () => observer.disconnect();
-    }, [memorySaver, img.url, img.file, isVisible, localUrl]);
-
-    // Revoke object URLs owned by this card when its source changes or it unmounts.
-    useEffect(() => {
         return () => {
-            if (localUrl && localUrl !== img.url) URL.revokeObjectURL(localUrl);
+            observer.disconnect();
+            releasePreview(false);
         };
-    }, [localUrl, img.url]);
+    }, [memorySaver, img.id, img.url, img.file]);
+
 
     // Autoplay Logic
     useEffect(() => {
