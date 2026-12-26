@@ -17,6 +17,7 @@ import { VirtualizedExplorerList, VirtualizedGalleryGrid } from './components/Vi
 import { GalleryImage, Tab, AppSettings, DEFAULT_SETTINGS, FolderNode, ViewMode, Playlist, FilterState, ContextMenuState } from './types';
 import { extractComfyMetadata, readFileAsBase64, isImage, isVideo, buildFolderTree, createZipArchive, parseComfyMetadata, stitchImagesToCanvas, createVideoFromImages } from './utils/fileHelpers';
 import { playSound } from './utils/soundUtils';
+import { thumbnailPipeline } from './utils/thumbnailPipeline';
 import { v4 as uuidv4 } from 'uuid';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
@@ -152,45 +153,46 @@ const ImageCard = React.memo(({
     const [localUrl, setLocalUrl] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
+    const thumbnailLeaseRef = useRef<{ url: string; release: () => void } | null>(null);
     const [isVisible, setIsVisible] = useState(false);
 
-    // Optimized Lazy Loading Logic
+    // Visible cards lease a shared in-memory URL. Virtualized/offscreen cards
+    // do not acquire media resources; memory-saver mode releases them on exit.
     useEffect(() => {
-        // If memory saver is off and we are already visible/loaded, do nothing (keep loaded)
-        if (!memorySaver && isVisible && localUrl) return;
-
+        const acquirePreview = () => {
+            if (img.url) {
+                setLocalUrl(img.url);
+                return;
+            }
+            if (!thumbnailLeaseRef.current) {
+                const lease = thumbnailPipeline.acquire(`media:${img.id}`, img.file);
+                thumbnailLeaseRef.current = lease;
+                setLocalUrl(lease.url);
+            }
+        };
+        const releasePreview = () => {
+            thumbnailLeaseRef.current?.release();
+            thumbnailLeaseRef.current = null;
+            if (!img.url) setLocalUrl(null);
+        };
         const observer = new IntersectionObserver((entries) => {
-            const isIntersecting = entries[0].isIntersecting;
-            
-            if (memorySaver) {
-                // Release per-card object URLs when cards leave the viewport.
-                setIsVisible(isIntersecting);
-                if (isIntersecting && !localUrl) {
-                    setLocalUrl(img.url || URL.createObjectURL(img.file));
-                } else if (!isIntersecting && localUrl && !img.url) {
-                    URL.revokeObjectURL(localUrl);
-                    setLocalUrl(null);
-                }
-            } else {
-                // Standard mode: Load once and keep
-                if (isIntersecting) {
-                    setIsVisible(true);
-                    setLocalUrl(img.url || URL.createObjectURL(img.file));
-                    observer.disconnect();
-                }
+            const visible = entries.some(entry => entry.isIntersecting);
+            setIsVisible(visible);
+            if (visible) {
+                acquirePreview();
+                if (!memorySaver) observer.disconnect();
+            } else if (memorySaver) {
+                releasePreview();
             }
         }, { rootMargin: '300px' });
 
         if (containerRef.current) observer.observe(containerRef.current);
-        return () => observer.disconnect();
-    }, [memorySaver, img.url, img.file, isVisible, localUrl]);
-
-    // Revoke object URLs owned by this card when its source changes or it unmounts.
-    useEffect(() => {
         return () => {
-            if (localUrl && localUrl !== img.url) URL.revokeObjectURL(localUrl);
+            observer.disconnect();
+            releasePreview();
         };
-    }, [localUrl, img.url]);
+    }, [memorySaver, img.id, img.url, img.file]);
+
 
     // Autoplay Logic
     useEffect(() => {
