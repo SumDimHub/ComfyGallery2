@@ -54,13 +54,11 @@ export class MemoryThumbnailPipeline {
       this.revokeUrl(existing.url);
     }
 
-    const url = this.createUrl(blob);
     const size = Math.max(0, blob.size);
-    // Oversized items and zero-capacity configurations get a disposable URL,
-    // not an entry that can silently exceed the configured memory budget.
-    if (size > this.maxBytes || this.maxEntries === 0 || this.maxBytes === 0) {
-      return this.createDisposableLease(url);
-    }
+    // Make room before admitting a new cache entry. If every existing entry is
+    // pinned by a visible card, bypass caching instead of exceeding the budget.
+    if (!this.makeRoom(size)) return this.createDisposableLease(this.createUrl(blob));
+    const url = this.createUrl(blob);
 
     const entry: Entry = {
       key,
@@ -106,16 +104,29 @@ export class MemoryThumbnailPipeline {
     };
   }
 
+  private evictOldestIdle(): boolean {
+    let oldest: Entry | undefined;
+    for (const entry of this.entries.values()) {
+      if (entry.references === 0 && (!oldest || entry.lastUsed < oldest.lastUsed)) oldest = entry;
+    }
+    if (!oldest) return false;
+    this.entries.delete(oldest.key);
+    this.bytes -= oldest.bytes;
+    this.revokeUrl(oldest.url);
+    return true;
+  }
+
+  private makeRoom(incomingBytes: number): boolean {
+    if (incomingBytes > this.maxBytes || this.maxEntries === 0 || this.maxBytes === 0) return false;
+    while (this.entries.size >= this.maxEntries || this.bytes + incomingBytes > this.maxBytes) {
+      if (!this.evictOldestIdle()) return false;
+    }
+    return true;
+  }
+
   private trim() {
-    while (this.entries.size > this.maxEntries || this.bytes > this.maxBytes) {
-      let oldest: Entry | undefined;
-      for (const entry of this.entries.values()) {
-        if (entry.references === 0 && (!oldest || entry.lastUsed < oldest.lastUsed)) oldest = entry;
-      }
-      if (!oldest) break;
-      this.entries.delete(oldest.key);
-      this.bytes -= oldest.bytes;
-      this.revokeUrl(oldest.url);
+    while ((this.entries.size > this.maxEntries || this.bytes > this.maxBytes) && this.evictOldestIdle()) {
+      // Keep evicting idle LRU entries until the configured limits are restored.
     }
   }
 }
