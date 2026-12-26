@@ -70,6 +70,14 @@ const ExplorerRow = React.memo(({
     onClick: (e: React.MouseEvent) => void,
     onOpen: () => void
 }) => {
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        const lease = thumbnailPipeline.acquire(`media:${img.id}`, img.file);
+        setPreviewUrl(lease.url);
+        return () => lease.release();
+    }, [img.id, img.file]);
+
     return (
         <div 
             className={`
@@ -83,11 +91,11 @@ const ExplorerRow = React.memo(({
              {/* Thumbnail */}
              <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-black/40 relative border border-white/10 shadow-sm mr-4 group-hover:scale-105 transition-transform">
                  {img.type === 'video' ? (
-                     <video src={img.url} className="w-full h-full object-cover" muted />
+                     <video src={previewUrl || undefined} preload="metadata" className="w-full h-full object-cover" muted />
                  ) : img.type === 'json' ? (
                      <div className="flex items-center justify-center w-full h-full"><FileJson size={18} className="text-yellow-500"/></div>
                  ) : (
-                     <img src={img.url} className="w-full h-full object-cover" loading="lazy" />
+                     <img src={previewUrl || undefined} className="w-full h-full object-cover" loading="lazy" />
                  )}
                  {isSelected && <div className="absolute inset-0 bg-primary/20 flex items-center justify-center"><Check size={16} className="text-white drop-shadow-md" strokeWidth={3} /></div>}
              </div>
