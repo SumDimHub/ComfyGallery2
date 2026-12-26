@@ -160,10 +160,6 @@ const ImageCard = React.memo(({
     // do not acquire media resources; memory-saver mode releases them on exit.
     useEffect(() => {
         const acquirePreview = () => {
-            if (img.url) {
-                setLocalUrl(img.url);
-                return;
-            }
             if (!thumbnailLeaseRef.current) {
                 const lease = thumbnailPipeline.acquire(`media:${img.id}`, img.file);
                 thumbnailLeaseRef.current = lease;
@@ -173,7 +169,7 @@ const ImageCard = React.memo(({
         const releasePreview = (clearState = true) => {
             thumbnailLeaseRef.current?.release();
             thumbnailLeaseRef.current = null;
-            if (clearState && !img.url) setLocalUrl(null);
+            if (clearState) setLocalUrl(null);
         };
         const observer = new IntersectionObserver((entries) => {
             const visible = entries.some(entry => entry.isIntersecting);
