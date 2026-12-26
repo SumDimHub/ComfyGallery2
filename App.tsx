@@ -170,10 +170,10 @@ const ImageCard = React.memo(({
                 setLocalUrl(lease.url);
             }
         };
-        const releasePreview = () => {
+        const releasePreview = (clearState = true) => {
             thumbnailLeaseRef.current?.release();
             thumbnailLeaseRef.current = null;
-            if (!img.url) setLocalUrl(null);
+            if (clearState && !img.url) setLocalUrl(null);
         };
         const observer = new IntersectionObserver((entries) => {
             const visible = entries.some(entry => entry.isIntersecting);
@@ -189,7 +189,7 @@ const ImageCard = React.memo(({
         if (containerRef.current) observer.observe(containerRef.current);
         return () => {
             observer.disconnect();
-            releasePreview();
+            releasePreview(false);
         };
     }, [memorySaver, img.id, img.url, img.file]);
 
