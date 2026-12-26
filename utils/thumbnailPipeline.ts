@@ -43,6 +43,16 @@ export class MemoryThumbnailPipeline {
       existing.lastUsed = ++this.clock;
       return this.createLease(existing);
     }
+    // Do not replace an entry that is still leased: existing consumers must
+    // retain a valid URL until their own release. The new source stays ephemeral.
+    if (existing && existing.references > 0) {
+      return this.createDisposableLease(this.createUrl(blob));
+    }
+    if (existing) {
+      this.entries.delete(key);
+      this.bytes -= existing.bytes;
+      this.revokeUrl(existing.url);
+    }
 
     const url = this.createUrl(blob);
     const size = Math.max(0, blob.size);
