@@ -708,7 +708,7 @@ export const App: React.FC = () => {
 
           const type = isVideo(file) ? 'video' : isImage(file) ? 'image' : null;
           if (!type) {
-            console.warn(`Skipping unsupported file type: ${file.name}`);
+            // Unsupported file types are intentionally skipped without diagnostics.
             continue;
           }
 
