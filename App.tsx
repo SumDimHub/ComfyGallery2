@@ -297,8 +297,7 @@ const ShutdownScreen = ({ onFailure }: { onFailure: () => void }) => {
         const exitTimer = window.setTimeout(async () => {
             try {
                 await invoke('shutdown_app');
-            } catch (error) {
-                console.error('Native application shutdown failed', error);
+            } catch {
                 onFailure();
             }
         }, reduceMotion ? 80 : 1320);
@@ -699,9 +698,9 @@ export const App: React.FC = () => {
                 const json = JSON.parse(await file.text());
                 if (json?.nodes && Array.isArray(json.nodes)) metadata.workflow = json;
                 else metadata.prompt = json;
-              } catch (error) { console.warn(`Skipping invalid workflow JSON: ${file.name}`, error); }
+              } catch { /* Keep the JSON file available without importing malformed metadata. */ }
             } else {
-              console.warn(`Skipping metadata parsing for oversized JSON file: ${file.name}`);
+              // Oversized JSON remains available as a file; metadata parsing is skipped.
             }
             newImages[index] = { id: uuidv4(), file, url: '', name: file.name, type: 'json', path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
             continue;
@@ -716,10 +715,10 @@ export const App: React.FC = () => {
           let metadata;
           if (type === 'image') {
             try { metadata = await extractComfyMetadata(file); }
-            catch (error) { console.warn(`Could not read metadata from ${file.name}`, error); }
+            catch { /* Keep the media import available without optional metadata. */ }
           }
           newImages[index] = { id: uuidv4(), file, url: URL.createObjectURL(file), name: file.name, type, path: file.webkitRelativePath || 'Imports', metadata, createdAt: Date.now(), isProcessing: false };
-        } catch (error) { console.error(`Failed to import ${file.name}`, error); }
+        } catch { /* Skip files that cannot be imported. */ }
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, files.length) }, () => worker()));
@@ -785,8 +784,7 @@ export const App: React.FC = () => {
               const image = eligible[nextIndex++];
               try {
                   refreshed.set(image.id, await extractComfyMetadata(image.file));
-              } catch (error) {
-                  console.warn(`Could not re-index metadata for ${image.name}`, error);
+              } catch {
                   refreshed.set(image.id, undefined);
               }
           }
