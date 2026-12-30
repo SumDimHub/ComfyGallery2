@@ -277,8 +277,8 @@ export const parseComfyMetadata = (input: any) => {
         if (texts.length > 0) details.positive = texts[0];
         // Only populate negative when a second distinct text value is actually present.
         if (texts.length > 1) details.negative = texts[1];
-    } catch (error) {
-        console.error('Metadata parse error', error);
+    } catch {
+        // Return the metadata collected before an unsupported or malformed node was encountered.
     }
 
     metadataCache.set(input, details);
